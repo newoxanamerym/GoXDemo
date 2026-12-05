@@ -1,6 +1,7 @@
 mod ui
 
 import (
+    "strconv"
     "strings"
     "gox/styles"
     "goxflow/core/services"
@@ -14,36 +15,36 @@ export component Main(onOpenNew func(), onOpenEdit func(int), onAskDelete func(i
      MaxWidth: "840px", Margin: "0 auto", Padding: "62px 0 24px", 
      Sm: &styles.Style{Padding: "70px 0 28px"}}
     heroRowStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "flex-start", JustifyContent: "space-between", Gap: "20px", Padding: "0 12px 30px", Sm: &styles.Style{FlexDirection: "row", AlignItems: "flex-end"}}
-    addStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "9px", Height: "44px", Padding: "0 16px", Border: "0", Radius: "5px", Bg: "#4967d4", Color: "#ffffff", Cursor: "pointer", FontSize: "12px", FontWeight: "650", Shadow: "0 4px 10px rgba(38,52,58,.14)", Transition: "transform .15s, background .15s", Hover: &styles.Style{Bg: "#344fae", Shadow: "0 7px 15px rgba(38,52,58,.2)"}}
+    addStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "9px", Height: "44px", Padding: "0 16px", Border: "1px solid rgba(255,255,255,.4)", Radius: "14px", Bg: "#5b7cff", Color: "#ffffff", Cursor: "pointer", FontSize: "12px", FontWeight: "650", Shadow: "0 8px 22px rgba(91,124,255,.4), inset 0 1px 0 rgba(255,255,255,.35)", Transition: "transform .2s, box-shadow .2s", Extra: map[string]string{"background-image": "linear-gradient(135deg, #5b7cff, #8a5cf6)", "animation": "dm-rise .8s .35s cubic-bezier(.2,.8,.2,1) backwards"}, Hover: &styles.Style{Shadow: "0 12px 30px rgba(106,92,246,.55), inset 0 1px 0 rgba(255,255,255,.4)", Extra: map[string]string{"transform": "translateY(-3px) scale(1.03)"}}, Active: &styles.Style{Extra: map[string]string{"transform": "scale(.97)"}}}
     plusStyle := styles.Style{FontSize: "20px", FontWeight: "400", LineHeight: "1"}
     listSectionStyle := styles.Style{Padding: "0 12px"}
     listHeadingStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "10px", Margin: "0 0 17px"}
-    eyebrowStyle := styles.Style{Color: "#4967d4", FontSize: "9px", FontWeight: "800", Extra: map[string]string{"letter-spacing": "1.1px"}}
+    eyebrowStyle := styles.Style{Color: "#5b7cff", FontSize: "9px", FontWeight: "800", Extra: map[string]string{"letter-spacing": "1.1px"}}
     titleStyle := styles.Style{Margin: "1px 0 0", FontFamily: "Iowan Old Style, Palatino Linotype, Georgia, serif", FontSize: "27px", FontWeight: "500", LineHeight: "1.2"}
-    countStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", MinWidth: "22px", Height: "22px", Margin: "10px 0 0", Padding: "0 6px", Radius: "50%", Bg: "#edf0ff", Color: "#4967d4", FontSize: "10px", FontWeight: "700", Dark: &styles.Style{Bg: "#2c3958", Color: "#b9c6ff"}}
+    countStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", MinWidth: "22px", Height: "22px", Margin: "10px 0 0", Padding: "0 6px", Radius: "50%", Bg: "rgba(91,124,255,.16)", Color: "#4a63d8", FontSize: "10px", FontWeight: "700", Dark: &styles.Style{Bg: "rgba(138,160,255,.2)", Color: "#c3ceff"}}
     controlsStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "stretch", Gap: "12px", Margin: "0 0 12px", Sm: &styles.Style{FlexDirection: "row", AlignItems: "center", JustifyContent: "space-between"}}
-    filtersStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "3px", Padding: "3px", Border: "1px solid #e5e9e9", Radius: "6px", Bg: "#ffffff", Width: "fit-content", Dark: &styles.Style{Border: "1px solid #344348", Bg: "#202c30"}}
+    filtersStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "3px", Padding: "4px", Border: "1px solid rgba(255,255,255,.75)", Radius: "14px", Bg: "rgba(255,255,255,.45)", Width: "fit-content", Shadow: "0 4px 18px rgba(60,70,150,.08), inset 0 1px 0 rgba(255,255,255,.8)", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)", Shadow: "none"}}
     filterStyle := func(active bool) styles.Style {
-        base := styles.Style{Display: "flex", AlignItems: "center", Gap: "6px", MinHeight: "30px", Padding: "0 10px", Border: "0", Radius: "4px", Bg: "transparent", Color: "#79878b", Cursor: "pointer", FontSize: "10px", Hover: &styles.Style{Color: "#4967d4"}}
+        base := styles.Style{Display: "flex", AlignItems: "center", Gap: "6px", MinHeight: "30px", Padding: "0 10px", Border: "0", Radius: "10px", Bg: "transparent", Color: "#5b6785", Cursor: "pointer", FontSize: "10px", Transition: "background .25s, color .25s, box-shadow .25s", Hover: &styles.Style{Color: "#4a63d8", Bg: "rgba(255,255,255,.5)"}}
         if active {
-            return base.Merge(styles.Style{Bg: "#edf0ff", Color: "#4967d4", FontWeight: "700", Dark: &styles.Style{Bg: "#2c3958", Color: "#b9c6ff"}})
+            return base.Merge(styles.Style{Bg: "rgba(255,255,255,.9)", Color: "#4a63d8", FontWeight: "700", Shadow: "0 3px 10px rgba(91,124,255,.2)", Dark: &styles.Style{Bg: "rgba(138,160,255,.25)", Color: "#d3dbff", Shadow: "none"}})
         }
         return base
     }
-    searchBoxStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "8px", Width: "100%", Height: "36px", Padding: "0 10px", Border: "1px solid #e5e9e9", Radius: "5px", Bg: "#ffffff", Color: "#79878b", Sm: &styles.Style{Width: "208px"}, Dark: &styles.Style{Border: "1px solid #344348", Bg: "#202c30"}}
-    searchGlyphStyle := styles.Style{FontSize: "20px", LineHeight: "1", Color: "#79878b"}
-    searchInputStyle := styles.Style{Width: "100%", MinWidth: "0", Border: "0", Bg: "transparent", Color: "#26343a", FontSize: "10px", Extra: map[string]string{"outline": "none"}, Dark: &styles.Style{Color: "#edf1ee"}}
-    taskListStyle := styles.Col("8px")
-    taskCardStyle := styles.Style{Display: "flex", AlignItems: "flex-start", Gap: "13px", Padding: "15px", Border: "1px solid #e5e9e9", Radius: "6px", Bg: "#ffffff", Shadow: "0 2px 6px rgba(38,52,58,.025)", Transition: "transform .15s, border-color .15s, box-shadow .15s", Hover: &styles.Style{Border: "1px solid #b9c9ed", Shadow: "0 6px 16px rgba(38,52,58,.08)", Extra: map[string]string{"transform": "translateY(-1px)"}}, Dark: &styles.Style{Border: "1px solid #344348", Bg: "#202c30"}}
-    checkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "20px", Height: "20px", Margin: "1px 0 0", Padding: "0", Border: "1.5px solid #bdc8c8", Radius: "50%", Bg: "transparent", Color: "#ffffff", Cursor: "pointer", FontSize: "12px", Hover: &styles.Style{Border: "1.5px solid #4967d4"}}
-    checkedStyle := checkStyle.Merge(styles.Style{Border: "1.5px solid #4d987a", Bg: "#4d987a"})
+    searchBoxStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "8px", Width: "100%", Height: "36px", Padding: "0 12px", Border: "1px solid rgba(255,255,255,.75)", Radius: "14px", Bg: "rgba(255,255,255,.45)", Color: "#5b6785", Shadow: "inset 0 1px 0 rgba(255,255,255,.8)", Transition: "width .3s ease, background .2s, box-shadow .2s", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)"}, Sm: &styles.Style{Width: "208px"}, Hover: &styles.Style{Bg: "rgba(255,255,255,.7)"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)"}}
+    searchGlyphStyle := styles.Style{FontSize: "20px", LineHeight: "1", Color: "#5b6785"}
+    searchInputStyle := styles.Style{Width: "100%", MinWidth: "0", Border: "0", Bg: "transparent", Color: "#1f2a44", FontSize: "10px", Extra: map[string]string{"outline": "none"}, Dark: &styles.Style{Color: "#eef1ff"}}
+    taskListStyle := styles.Col("10px")
+    taskCardStyle := styles.Style{Display: "flex", AlignItems: "flex-start", Gap: "13px", Padding: "16px 16px", Border: "1px solid rgba(255,255,255,.75)", Radius: "18px", Bg: "rgba(255,255,255,.5)", Shadow: "0 6px 24px rgba(60,70,150,.09), inset 0 1px 0 rgba(255,255,255,.85)", Transition: "transform .3s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .3s, background .25s", Hover: &styles.Style{Bg: "rgba(255,255,255,.72)", Border: "1px solid rgba(255,255,255,.95)", Shadow: "0 14px 36px rgba(70,80,170,.18), inset 0 1px 0 rgba(255,255,255,.95)", Extra: map[string]string{"transform": "translateY(-3px)"}}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)", Shadow: "0 6px 24px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07)"}}
+    checkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "20px", Height: "20px", Margin: "1px 0 0", Padding: "0", Border: "1.5px solid #a9b4d6", Radius: "50%", Bg: "rgba(255,255,255,.5)", Color: "#ffffff", Cursor: "pointer", FontSize: "12px", Transition: "transform .2s, border-color .2s, background .2s", Hover: &styles.Style{Border: "1.5px solid #5b7cff", Extra: map[string]string{"transform": "scale(1.15)"}}}
+    checkedStyle := checkStyle.Merge(styles.Style{Border: "1.5px solid #4d987a", Bg: "#4d987a", Shadow: "0 4px 12px rgba(77,152,122,.4)", Extra: map[string]string{"animation": "dm-check .4s cubic-bezier(.2,.9,.3,1.4)"}})
     taskActionsStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "2px", Margin: "-4px -5px 0 0"}
-    iconStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "30px", Height: "30px", Border: "0", Radius: "4px", Bg: "transparent", Color: "#79878b", Cursor: "pointer", FontSize: "15px", Hover: &styles.Style{Bg: "#edf0ff", Color: "#4967d4"}}
-    deleteIconStyle := iconStyle.Merge(styles.Style{Hover: &styles.Style{Bg: "#fff0ec", Color: "#e97660"}})
-    emptyStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "center", Padding: "42px 20px", Border: "1px dashed #cbd6d6", Radius: "6px", Bg: "rgba(255,255,255,.72)", TextAlign: "center", Dark: &styles.Style{Border: "1px dashed #46575a", Bg: "rgba(32,44,48,.75)"}}
-    emptyMarkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "36px", Height: "36px", Radius: "50%", Bg: "#ffe49a", Color: "#8f6421", FontSize: "20px"}
+    iconStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "30px", Height: "30px", Border: "0", Radius: "10px", Bg: "transparent", Color: "#5b6785", Cursor: "pointer", FontSize: "15px", Transition: "background .2s, color .2s, transform .2s", Hover: &styles.Style{Bg: "rgba(91,124,255,.16)", Color: "#4a63d8", Extra: map[string]string{"transform": "scale(1.12)"}}}
+    deleteIconStyle := iconStyle.Merge(styles.Style{Hover: &styles.Style{Bg: "rgba(255,120,96,.18)", Color: "#e97660", Extra: map[string]string{"transform": "scale(1.12)"}}})
+    emptyStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "center", Padding: "42px 20px", Border: "1px dashed rgba(120,130,190,.45)", Radius: "18px", Bg: "rgba(255,255,255,.35)", TextAlign: "center", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)", "animation": "dm-rise .5s ease both"}, Dark: &styles.Style{Border: "1px dashed rgba(255,255,255,.2)", Bg: "rgba(255,255,255,.05)"}}
+    emptyMarkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "36px", Height: "36px", Radius: "50%", Bg: "#ffe49a", Color: "#8f6421", FontSize: "20px", Extra: map[string]string{"animation": "dm-spin 9s linear infinite"}}
     emptyTitleStyle := styles.Style{Margin: "13px 0 3px", FontFamily: "Georgia, serif", FontSize: "20px", FontWeight: "500"}
-    emptyNoteStyle := styles.Style{Margin: "0", Color: "#79878b", FontSize: "11px"}
+    emptyNoteStyle := styles.Style{Margin: "0", Color: "#5b6785", FontSize: "11px"}
 
     return (
        <main style={mainStyle}>
@@ -82,7 +83,8 @@ export component Main(onOpenNew func(), onOpenEdit func(int), onAskDelete func(i
                                     continue
                                 }
                                 shown++
-                                <article style={taskCardStyle}>
+                                cardStyle := taskCardStyle.Merge(styles.Style{Extra: map[string]string{"animation": "dm-rise .55s " + strconv.Itoa(shown*55) + "ms cubic-bezier(.2,.8,.2,1) backwards"}})
+                                <article style={cardStyle}>
                                     <button style={task.Done ? checkedStyle : checkStyle} type="button" title={task.Done ? "Mark as not done" : "Mark as done"} aria-label={task.Done ? "Mark as not done" : "Mark as done"} onClick={() => onToggle(task.ID)}>{task.Done ? "✓" : ""}</button>
                                     <TaskDetails task={task} />
                                     <div style={taskActionsStyle}>

@@ -9,11 +9,11 @@ import (
 export component TaskDetails(task services.Task) {
     bodyStyle := styles.Style{Flex: "1", MinWidth: "0"}
     titleStyle := styles.Style{Margin: "0", FontSize: "12px", FontWeight: "650", LineHeight: "1.5"}
-    noteStyle := styles.Style{Margin: "3px 0 8px", Color: "#79878b", FontSize: "10px", LineHeight: "1.45"}
+    noteStyle := styles.Style{Margin: "3px 0 9px", Color: "#5b6785", FontSize: "10px", LineHeight: "1.45"}
     metaStyle := styles.Row("6px")
-    tagStyle := styles.Style{Display: "inline-flex", AlignItems: "center", MinHeight: "20px", Padding: "2px 7px", Radius: "3px", FontSize: "9px", LineHeight: "1.2"}
-    priorityBase := styles.Style{Display: "inline-flex", AlignItems: "center", MinHeight: "20px", Padding: "2px 7px", Radius: "3px", Bg: "#f3f5f4", Color: "#79878b", FontSize: "9px", LineHeight: "1.2", Extra: map[string]string{"text-transform": "capitalize"}}
-    dueStyle := styles.Style{Color: "#79878b", FontSize: "9px", Padding: "2px 0"}
+    tagStyle := styles.Style{Display: "inline-flex", AlignItems: "center", MinHeight: "20px", Padding: "2px 9px", Radius: "99px", FontSize: "9px", LineHeight: "1.2"}
+    priorityBase := styles.Style{Display: "inline-flex", AlignItems: "center", MinHeight: "20px", Padding: "2px 9px", Radius: "99px", Bg: "rgba(120,130,190,.14)", Color: "#5b6785", FontSize: "9px", LineHeight: "1.2", Extra: map[string]string{"text-transform": "capitalize"}}
+    dueStyle := styles.Style{Color: "#5b6785", FontSize: "9px", Padding: "2px 0"}
 
     categoryLabel := strings.ToUpper(task.Category[:1]) + task.Category[1:]
     priorityLabel := strings.ToUpper(task.Priority[:1]) + task.Priority[1:]
@@ -33,7 +33,7 @@ export component TaskDetails(task services.Task) {
         priorityStyle = priorityBase.Merge(styles.Style{Bg: "#fff0ec", Color: "#e97660", Dark: &styles.Style{Bg: "#482e29", Color: "#ff907d"}})
     }
     if task.Done {
-        titleStyle = titleStyle.Merge(styles.Style{Color: "#79878b", Extra: map[string]string{"text-decoration": "line-through"}})
+        titleStyle = titleStyle.Merge(styles.Style{Color: "#8a94b0", Extra: map[string]string{"text-decoration": "line-through"}})
     }
 
     return (

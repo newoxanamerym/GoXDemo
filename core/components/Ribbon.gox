@@ -1,0 +1,30 @@
+mod ui
+
+import (
+    "strconv"
+)
+
+// Ribbon : une seule barre dont chaque segment est proportionnel au nombre de cartes.
+export component Ribbon(todo int, doing int, done int) {
+    total := todo + doing + done
+
+    return (
+        <section class="ribbon" aria-label="Avancement du projet">
+            <div class="ribbon-bar">
+                <div class={todo == 0 ? "seg seg-todo empty" : "seg seg-todo"} style={"flex-grow:" + strconv.Itoa(todo)}>
+                    <span class="seg-count">{todo}</span>
+                    <span class="seg-name">À faire</span>
+                </div>
+                <div class={doing == 0 ? "seg seg-doing empty" : "seg seg-doing"} style={"flex-grow:" + strconv.Itoa(doing)}>
+                    <span class="seg-count">{doing}</span>
+                    <span class="seg-name">En cours</span>
+                </div>
+                <div class={done == 0 ? "seg seg-done empty" : "seg seg-done"} style={"flex-grow:" + strconv.Itoa(done)}>
+                    <span class="seg-count">{done}</span>
+                    <span class="seg-name">Livré</span>
+                </div>
+            </div>
+            <p class="ribbon-note">{done} cartes livrées sur {total}</p>
+        </section>
+    )
+}

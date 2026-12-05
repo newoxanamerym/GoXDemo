@@ -1,0 +1,120 @@
+mod app
+
+from "ui" use { Sidebar, Topbar, Ribbon, Avatar, Priority }
+
+import (
+    "strings"
+    "goxflow/core/services"
+    "./styles/app.css"
+    "fmt"
+)
+
+export component App() {
+    db := services.DefaultStore()
+
+    state cards = db.List()
+    state draft = ""
+    state search = ""
+    state level = "med"
+
+    onAdd := func() {
+        title := strings.TrimSpace(draft)
+        if title == "" {
+            return
+        }
+        db.Create(title, level)
+        cards = db.List()
+        draft = ""
+    }
+
+    onMove := func(id int, status string) {
+        if status == "" {
+            return
+        }
+        db.Move(id, status)
+        cards = db.List()
+    }
+
+    onDelete := func(id int) {
+        db.Delete(id)
+        cards = db.List()
+    }
+
+    setLevel := func(next string) {
+        level = next
+    }
+
+    fmt.Println("Debug (from Gox)! %s", level)
+    
+
+    return (
+        <div class="app">
+            <Sidebar project="Lancement v0.1" />
+
+            <main class="main">
+                <Topbar title="Lancement v0.1" subtitle="Ce que l'équipe livre avant la démo sur r/golang" />
+
+                @go(
+                    todo, doing, done := services.Count(cards)
+                    <Ribbon todo={todo} doing={doing} done={done} />
+                )
+
+                <div class="toolbar">
+                    <form class="add-form" onSubmit={onAdd}>
+                        <input bind={draft} placeholder="Nouvelle carte : décris la tâche, puis Entrée" />
+                        <div class="levels" role="group" aria-label="Priorité">
+                            <button type="button" class={level == "low" ? "level active" : "level"} onClick={() => setLevel("low")}>Plus tard</button>
+                            <button type="button" class={level == "med" ? "level active" : "level"} onClick={() => setLevel("med")}>Normal</button>
+                            <button type="button" class={level == "high" ? "level active" : "level"} onClick={() => setLevel("high")}>Urgent</button>
+                        </div>
+                        <button class="btn" type="submit">Ajouter la carte</button>
+                    </form>
+                    <input class="search" bind={search} placeholder="Rechercher une carte" />
+                </div>
+
+                <div class="board">
+                    @go(
+                        query := strings.ToLower(strings.TrimSpace(search))
+                        for _, col := range services.Columns {
+                            <section class={"lane lane-" + col.Key}>
+                                <header class="lane-head">
+                                    <h2>{col.Label}</h2>
+                                    <p>{col.Hint}</p>
+                                </header>
+                                <div class="cards">
+                                    @go(
+                                        shown := 0
+                                        for _, c := range cards {
+                                            if c.Status != col.Key {
+                                                continue
+                                            }
+                                            if query != "" && !strings.Contains(strings.ToLower(c.Title), query) {
+                                                continue
+                                            }
+                                            shown++
+                                            <article class={"card prio-edge-" + c.Priority}>
+                                                <p class="card-title">{c.Title}</p>
+                                                <div class="card-foot">
+                                                    <Priority level={c.Priority} />
+                                                    <Avatar name={c.Owner} />
+                                                    <div class="card-actions">
+                                                        <button class={services.Prev(c.Status) == "" ? "icon hidden" : "icon"} title="Reculer" onClick={() => onMove(c.ID, services.Prev(c.Status))}>←</button>
+                                                        <button class={services.Next(c.Status) == "" ? "icon hidden" : "icon"} title="Avancer" onClick={() => onMove(c.ID, services.Next(c.Status))}>→</button>
+                                                        <button class="icon icon-danger" title="Supprimer" onClick={() => onDelete(c.ID)}>✕</button>
+                                                    </div>
+                                                </div>
+                                            </article>
+                                        }
+                                        if shown == 0 {
+                                            <p class="lane-empty">Aucune carte ici. Avance une carte avec →.</p>
+                                        }
+                                    )
+                                </div>
+                            </section>
+                        }
+                    )
+                </div>
+            </main>
+        </div>
+    )
+}

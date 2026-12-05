@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "title": "Corriger l'espace avalé autour des {expr} dans le texte",
+    "owner": "Awa",
+    "priority": "high",
+    "status": "doing"
+  },
+  {
+    "id": 2,
+    "title": "Écrire les 13 fixtures de validation de _mod.gox",
+    "owner": "Koffi",
+    "priority": "med",
+    "status": "doing"
+  },
+  {
+    "id": 3,
+    "title": "Implémenter les erreurs E010 à E032 dans Vex",
+    "owner": "Awa",
+    "priority": "high",
+    "status": "doing"
+  },
+  {
+    "id": 4,
+    "title": "Pousser les mises à jour entre onglets par WebSocket",
+    "owner": "Mariam",
+    "priority": "med",
+    "status": "doing"
+  },
+  {
+    "id": 5,
+    "title": "Expliquer from/use et import dans le README",
+    "owner": "Yao",
+    "priority": "low",
+    "status": "doing"
+  },
+  {
+    "id": 6,
+    "title": "Enregistrer la vidéo démo de 60 s pour r/golang",
+    "owner": "Mariam",
+    "priority": "med",
+    "status": "doing"
+  },
+  {
+    "id": 7,
+    "title": "Concevoir le compilateur Vex (.gox vers .go)",
+    "owner": "Awa",
+    "priority": "high",
+    "status": "done"
+  },
+  {
+    "id": 8,
+    "title": "Brancher le pont @js[T] vers le navigateur",
+    "owner": "Koffi",
+    "priority": "med",
+    "status": "done"
+  }
+]

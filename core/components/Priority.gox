@@ -1,0 +1,15 @@
+mod ui
+
+export component Priority(level string) {
+    label := "Normal"
+    if level == "high" {
+        label = "Urgent"
+    }
+    if level == "low" {
+        label = "Plus tard"
+    }
+
+    return (
+        <span class={"prio prio-" + level}>{label}</span>
+    )
+}

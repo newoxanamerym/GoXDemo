@@ -1,77 +1,88 @@
-# GoX Demo — Go-First Fullstack Web Framework
+# GoVex Demo (Daymark) — Go-First Full-Stack UI
 
 > **Modern component DX powered by native Go — 1 single binary, zero Node.js, zero REST boilerplate.**
 
-GoX lets you write your backend logic, reactive UI state, HTML views, CSS (`@style` or Flutter-inspired `gox/styles`), and pinpoint browser JS (`@js[T](...)`) inside `.gox` components compiled to pure Go by **Vex**.
+Built with **[GoVex](https://github.com/newoxanamerym/GoVex)** (`.gox` — *Go XML / Go Markup eXtension*): write backend Go logic, reactive UI state, HTML views, typed responsive styles (`govex/styles`), and explicit browser JS (`@js[T](...)`) inside single-file `.gox` components compiled directly to native Go by **Vex**.
 
 ---
 
 ## Measured Prototype Benchmarks
 
-| Metric                                        | Measured Result  |
-| :-------------------------------------------- | :--------------- |
-| **Single production binary (`gox build`)**    | **~6.5 MB**      |
-| **Live memory usage (`VmRSS` after SSR)**     | **~11.6 MB**     |
-| **Vex transpilation (`.gox` → `.go`)**        | **~3 ms**        |
-| **Incremental Go rebuild (`gox dev`)**        | **~66 – 500 ms** |
-| **Node.js / `node_modules` / REST endpoints** | **0**            |
+| Metric | Measured Result |
+| :--- | :--- |
+| **Single production binary (`govex build`)** | **~6.5 MB** |
+| **Live memory usage (`VmRSS` after SSR)** | **~11.6 MB** |
+| **Vex transpilation (`.gox` -> `.go`)** | **~3 ms** |
+| **Incremental Go rebuild (`govex dev`)** | **~66 – 500 ms** |
+| **Node.js / `node_modules` / REST endpoints** | **0** |
 
 ---
 
 ## Prerequisites
 
-- **Go 1.24+** installed on your machine (`go version`) — required by `gox dev` / `gox build` to compile your app into native code.
-- **Zero Node.js** needed (neither in dev nor in prod).
+- **Go 1.22+** installed on your machine (`go version`) — required by `govex dev` / `govex build` to compile your app into native code.
+- **Zero Node.js** required (neither in development nor in production).
 
 ---
 
-## Option 1 — Quick Try (30 seconds with Precompiled Binary)
+## Option 1 — Quick Try (Prebuilt Binary from GoVex Releases)
 
-Download the standalone `gox` binary for your OS from the **Releases** page (it embeds the entire GoX runtime SDK — no extra repo or internet required):
+Download the precompiled standalone `govex` binary for your OS from **[GoVex Releases](https://github.com/newoxanamerym/GoVex/releases)** (it embeds the entire GoVex runtime SDK — no clone of the main GoVex repository required):
+
+- `govex-linux-amd64`
+- `govex-linux-arm64`
+- `govex-darwin-amd64`
+- `govex-darwin-arm64`
+- `govex-windows-amd64.exe`
 
 ### Linux / macOS
 
 ```bash
-# Example for Linux amd64 (use darwin-arm64 on Apple Silicon, darwin-amd64 on Intel Mac)
-chmod +x gox-linux-amd64
-sudo mv gox-linux-amd64 /usr/local/bin/gox
+# Example for Linux amd64 (use govex-darwin-arm64 on Apple Silicon, govex-darwin-amd64 on Intel Mac)
+chmod +x govex-linux-amd64
+sudo mv govex-linux-amd64 /usr/local/bin/govex
+govex version
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-# Place gox-windows-amd64.exe in a folder on your PATH and rename it to gox.exe
-Move-Item .\gox-windows-amd64.exe C:\Tools\gox.exe
+# Place govex-windows-amd64.exe in a folder on your PATH and rename it to govex.exe
+Move-Item .\govex-windows-amd64.exe C:\Tools\govex.exe
+govex version
 ```
 
-### Run the Daymark Todo Demo
+### Run the Daymark Demo
 
 ```bash
-gox dev [--port PORT]
+git clone https://github.com/newoxanamerym/GoXDemo.git
+cd GoXDemo
+govex dev
 ```
 
-Open **http://localhost:3000** in your browser and try:
+Pass `--port 4000` if port `3000` is already in use (`govex dev --port 4000`). Open **http://localhost:3000** in your browser and try:
 
-1. Add and edit tasks in the task dialog, including a note, list, priority, and due date.
+1. Add and edit tasks in the modal dialog (note, list, priority, and due date).
 2. Mark tasks complete and filter between all, to-do, and completed tasks.
 3. Search task titles and notes, or delete a task with confirmation.
 4. Reload the page to confirm tasks persist in `todo-tasks.json` (or set `GOX_TODO_DATA` to choose another file).
-5. Toggle the color theme; it runs in the browser with no server round-trip.
+5. Toggle the color theme; it updates `body.dark` directly in the browser with zero server round-trip.
+6. Resize your browser window to inspect the **Responsive by Design** CSS rules compiled purely from Go (`govex/styles`) with zero JavaScript overhead.
 
 ### Build a Single Production Binary
 
 ```bash
-gox build
-./dist/gox-flow    # Linux/macOS (or .\dist\gox-flow.exe on Windows)
+govex build
+./dist/GoXDemo    # Linux/macOS (or .\dist\GoXDemo.exe on Windows)
 ```
 
 ---
 
-## Option 2 — Full IDE Dev Environment (VS Code + `gopls` + Icons)
+## Option 2 — Full IDE Dev Environment (VS Code + `gopls` + Extension)
 
-To get the exact same IDE experience shown in the demo video (Go/HTML/CSS/JS syntax highlighting, live `gopls` autocomplete/hover/`Ctrl+Click`, Vex error diagnostics `E001`–`E032`, and custom `.gox` file icons):
+To get Go/HTML/CSS/JS syntax highlighting inside `.gox` files, `gopls` autocomplete, hover docs, go-to-definition (`Ctrl+Click`), Vex diagnostics (`E001`–`E032`), and custom `.gox` file icons:
 
-1. **Install the official Go extension for VS Code** (required by `gox_ext.vsix` for Go syntax highlighting `source.go` and Go tooling):
+1. **Install the official Go extension for VS Code** (required by `govex_ext.vsix` for Go grammar and tooling):
    ```bash
    code --install-extension golang.go
    ```
@@ -79,24 +90,26 @@ To get the exact same IDE experience shown in the demo video (Go/HTML/CSS/JS syn
    ```bash
    go install golang.org/x/tools/gopls@latest
    ```
-3. **Install the GoX VS Code extension** (`gox_ext.vsix` from Releases):
+3. **Download `govex_ext.vsix`** from **[GoVex Releases](https://github.com/newoxanamerym/GoVex/releases)** and install it:
    ```bash
-   code --install-extension gox_ext.vsix --force
+   code --install-extension govex_ext.vsix --force
    ```
-4. **Reload VS Code** (`Ctrl+Shift+P` → `Developer: Reload Window`).
-5. _(Optional)_ To show the custom `.gox` & `_mod.gox` icons in the Explorer, run `Ctrl+Shift+P` → `Preferences: File Icon Theme` → **GoX File Icons**.
+4. **Reload VS Code** (`Ctrl+Shift+P` -> `Developer: Reload Window`).
+5. _(Optional)_ Enable custom `.gox` and `_mod.gox` file icons via `Ctrl+Shift+P` -> `Preferences: File Icon Theme` -> **GoVex File Icons**.
 
 ---
 
-### The 3 `@` Bridges + `gox/styles`
+## Language & Styling Highlights
 
-- **`@go(...)`** — Embed any native Go control flow (`for`, `if`, `switch`) directly inside HTML, compiled by Go itself.
-- **`@js(...)` / `@js[T](...)`** — Escape hatch to browser APIs with explicit `$var` Go → JS injection (no silent data leaks).
-- **`@style(...)`** — Inline CSS right inside a `.gox` file, or import `gox/styles` for typed Go `styles.Style{...}` values with responsive breakpoints and interaction states.
+### The Three `@` Boundaries
 
-### Responsive by Design (`gox/styles`) — Zero JS Overhead
+- **`@go(...)`** — Embed native Go control flow (`for`, `if`, `switch`) directly inside HTML, compiled by Go itself.
+- **`@js(...)` / `@js[T](...)`** — Explicit escape hatch to browser APIs with mandatory `$var` Go-to-JS injection (preventing accidental server data leaks).
+- **`@style(...)` / `from "css" use "..."`** — Scoped CSS blocks inside `.gox` files or external `.css` stylesheets resolved via `_mod.gox` aliases.
 
-GoX compiles typed Go `styles.Style` breakpoints, interactive states, and container queries straight into deduplicated native CSS rules (`<style id="gox-dynamic-styles">`):
+### Responsive by Design (`govex/styles`) — Zero JS Overhead
+
+GoVex compiles typed Go `styles.Style` breakpoints, interactive states, and container queries straight into deduplicated native CSS rules (`<style id="gox-dynamic-styles">`):
 
 ```go
 grid := styles.AutoGrid("260px", styles.Px(16)).Merge(styles.Style{
@@ -119,3 +132,9 @@ sidebarLayout := styles.Stack(styles.Px(16)) // column on mobile, row from md
 - **Breakpoints**: `Sm` (`640px`), `Md` (`768px`), `Lg` (`1024px`), `Xl` (`1280px`)
 - **States & Theme**: `Hover`, `Focus`, `Active`, `Dark` (`body.dark`)
 - **Intrinsic Helpers**: `AutoGrid`, `Stack`, `Row`, `Col`, `Fluid`, `ContainerBox` + `Container` map for CSS `@container` queries
+
+---
+
+## Documentation
+
+Full framework documentation lives in the main repository: **[github.com/newoxanamerym/GoVex/tree/master/docs](https://github.com/newoxanamerym/GoVex/tree/master/docs)**.

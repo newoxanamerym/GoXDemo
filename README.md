@@ -1,6 +1,6 @@
-# GoX Demo — Go-First Fullstack Web Framework
+# GoX Demo - Go-First Fullstack Web Framework
 
-> **Modern component DX powered by native Go — 1 single binary, zero Node.js, zero REST boilerplate.**
+> **Modern component DX powered by native Go, 1 single binary, zero Node.js, zero REST boilerplate.**
 
 GoX lets you write your backend logic, reactive UI state, HTML views, CSS (`@style` or Flutter-inspired `gox/styles`), and pinpoint browser JS (`@js[T](...)`) inside `.gox` components compiled to pure Go by **Vex**.
 

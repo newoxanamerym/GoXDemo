@@ -1,120 +1,181 @@
 mod app
 
-from "ui" use { Sidebar, Topbar, Ribbon, Avatar, Priority }
+from "ui" use { BrandHeader, Main }
 
 import (
+    "strconv"
     "strings"
+    "gox/styles"
     "goxflow/core/services"
-    "./styles/app.css"
-    "fmt"
 )
 
 export component App() {
-    db := services.DefaultStore()
+    store := services.DefaultStore()
 
-    state cards = db.List()
-    state draft = ""
-    state search = ""
-    state level = "med"
+    state tasks = store.List()
+    total, openCount, completedCount := store.Counts()
+    state totalTasks = total
+    state openTasks = openCount
+    state completedTasks = completedCount
+    progress := 0
+    if total > 0 {
+        progress = completedCount * 100 / total
+    }
+    state progressWidth = strconv.Itoa(progress) + "%"
+    state modalOpen = false
+    state editingID = 0
+    state draftTitle = ""
+    state draftNotes = ""
+    state draftCategory = "personal"
+    state draftPriority = "normal"
+    state draftDue = ""
+    state deleteID = 0
 
-    onAdd := func() {
-        title := strings.TrimSpace(draft)
+    pageStyle := styles.Style{
+        MinHeight: "100vh", Width: "calc(100% + 16px)", Margin: "-8px", Padding: "0 0 20px",
+        Bg: "#f5f7f6", Color: "#26343a", FontFamily: "Avenir Next, Segoe UI Variable, Segoe UI, sans-serif",
+        Extra: map[string]string{"background-image": "radial-gradient(circle at 1px 1px, rgba(38,52,58,.045) 1px, transparent 0)", "background-size": "28px 28px"},
+        Dark: &styles.Style{Bg: "#172124", Color: "#edf1ee", Extra: map[string]string{"background-image": "radial-gradient(circle at 1px 1px, rgba(230,239,235,.045) 1px, transparent 0)"}},
+    }
+
+    overlayStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Padding: "24px", Bg: "rgba(20,32,38,.56)", Extra: map[string]string{"position": "fixed", "z-index": "20", "inset": "0", "overflow-y": "auto", "backdrop-filter": "blur(4px)"}}
+    dialogStyle := styles.Style{Width: "min(100%, 490px)", MaxHeight: "calc(100vh - 48px)", Padding: "25px", Border: "1px solid rgba(255,255,255,.55)", Radius: "8px", Bg: "#ffffff", Shadow: "0 24px 70px rgba(9,24,32,.24)", Extra: map[string]string{"overflow-y": "auto"}, Dark: &styles.Style{Border: "1px solid #3c4b50", Bg: "#202c30"}}
+    dialogHeadingStyle := styles.Style{Display: "flex", AlignItems: "flex-start", JustifyContent: "space-between", Margin: "0 0 22px"}
+    dialogEyebrowStyle := styles.Style{Color: "#4967d4", FontSize: "9px", FontWeight: "800", Extra: map[string]string{"letter-spacing": "1.1px"}}
+    dialogTitleStyle := styles.Style{Margin: "4px 0 0", FontFamily: "Iowan Old Style, Palatino Linotype, Georgia, serif", FontSize: "28px", FontWeight: "500", LineHeight: "1.2"}
+    closeStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "31px", Height: "31px", Border: "1px solid #e5e9e9", Radius: "50%", Bg: "#ffffff", Color: "#79878b", Cursor: "pointer", FontSize: "18px", Hover: &styles.Style{Color: "#26343a", Border: "1px solid #79878b"}}
+    formStyle := styles.Col("15px")
+    fieldStyle := styles.Col("6px").Merge(styles.Style{Color: "#26343a", FontSize: "10px", FontWeight: "700", Dark: &styles.Style{Color: "#edf1ee"}})
+    inputStyle := styles.Style{Width: "100%", MinWidth: "0", Padding: "10px 11px", Border: "1px solid #e5e9e9", Radius: "4px", Bg: "#fbfcfc", Color: "#26343a", FontSize: "11px", FontWeight: "450", Focus: &styles.Style{Border: "1px solid #4967d4", Shadow: "0 0 0 3px rgba(73,103,212,.10)"}, Dark: &styles.Style{Border: "1px solid #3a494e", Bg: "#182326", Color: "#edf1ee"}}
+    fieldGridStyle := styles.AutoGrid("180px", "12px")
+    dueFieldStyle := styles.Style{MaxWidth: "220px"}
+    dialogActionsStyle := styles.Style{Display: "flex", AlignItems: "center", JustifyContent: "flex-end", Gap: "8px", Margin: "7px 0 0", Padding: "16px 0 0", Extra: map[string]string{"border-top": "1px solid #e5e9e9"}}
+    dialogButtonStyle := styles.Style{Display: "inline-flex", AlignItems: "center", Gap: "10px", MinHeight: "37px", Padding: "0 13px", Border: "1px solid #e5e9e9", Radius: "4px", Bg: "#ffffff", Cursor: "pointer", FontSize: "10px", FontWeight: "650"}
+    cancelStyle := dialogButtonStyle.Merge(styles.Style{Color: "#79878b", Hover: &styles.Style{Bg: "#f4f6f5", Color: "#26343a"}})
+    saveStyle := dialogButtonStyle.Merge(styles.Style{Border: "1px solid #4967d4", Bg: "#4967d4", Color: "#ffffff", Hover: &styles.Style{Bg: "#344fae"}})
+    deleteDialogStyle := styles.Style{Width: "min(100%, 370px)", TextAlign: "center", Padding: "25px", Border: "1px solid #e5e9e9", Radius: "8px", Bg: "#ffffff", Shadow: "0 24px 70px rgba(9,24,32,.24)"}
+    deleteSymbolStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "38px", Height: "38px", Margin: "0 auto 13px", Radius: "50%", Bg: "#fff0ec", Color: "#e97660", FontSize: "23px"}
+    deleteTitleStyle := styles.Style{Margin: "0", FontFamily: "Georgia, serif", FontSize: "24px", FontWeight: "500"}
+    deleteNoteStyle := styles.Style{Margin: "7px 0 20px", Color: "#79878b", FontSize: "11px"}
+    deleteButtonStyle := dialogButtonStyle.Merge(styles.Style{Border: "1px solid #e97660", Bg: "#e97660", Color: "#ffffff", Hover: &styles.Style{Bg: "#ce604c"}})
+
+    refreshTasks := func() {
+        tasks = store.List()
+        totalNow, openNow, completedNow := store.Counts()
+        totalTasks = totalNow
+        openTasks = openNow
+        completedTasks = completedNow
+        progressNow := 0
+        if totalNow > 0 {
+            progressNow = completedNow * 100 / totalNow
+        }
+        progressWidth = strconv.Itoa(progressNow) + "%"
+    }
+
+    onOpenNew := func() {
+        editingID = 0
+        draftTitle = ""
+        draftNotes = ""
+        draftCategory = "personal"
+        draftPriority = "normal"
+        draftDue = ""
+        modalOpen = true
+    }
+
+    onOpenEdit := func(id int) {
+        for _, task := range tasks {
+            if task.ID == id {
+                editingID = id
+                draftTitle = task.Title
+                draftNotes = task.Notes
+                draftCategory = task.Category
+                draftPriority = task.Priority
+                draftDue = task.Due
+                modalOpen = true
+                return
+            }
+        }
+    }
+
+    onSave := func() {
+        title := strings.TrimSpace(draftTitle)
         if title == "" {
             return
         }
-        db.Create(title, level)
-        cards = db.List()
-        draft = ""
-    }
-
-    onMove := func(id int, status string) {
-        if status == "" {
-            return
+        if editingID == 0 {
+            store.Create(title, draftNotes, draftCategory, draftPriority, draftDue)
+        } else {
+            store.Update(editingID, title, draftNotes, draftCategory, draftPriority, draftDue)
         }
-        db.Move(id, status)
-        cards = db.List()
+        refreshTasks()
+        modalOpen = false
     }
 
-    onDelete := func(id int) {
-        db.Delete(id)
-        cards = db.List()
+    onCloseDialog := func() {
+        modalOpen = false
     }
 
-    setLevel := func(next string) {
-        level = next
+    onToggle := func(id int) {
+        store.Toggle(id)
+        refreshTasks()
     }
 
-    fmt.Println("Debug (from Gox)! %s", level)
-    
+    onAskDelete := func(id int) {
+        deleteID = id
+    }
+
+    onCancelDelete := func() {
+        deleteID = 0
+    }
+
+    onConfirmDelete := func() {
+        store.Delete(deleteID)
+        refreshTasks()
+        deleteID = 0
+    }
 
     return (
-        <div class="app">
-            <Sidebar project="Lancement v0.1" />
+        <div style={pageStyle}>
+            <BrandHeader />
+            <Main onOpenNew={onOpenNew} onOpenEdit={onOpenEdit} onAskDelete={onAskDelete} onToggle={onToggle} tasks={tasks} totalTasks={totalTasks} openTasks={openTasks} completedTasks={completedTasks} progressWidth={progressWidth} />
 
-            <main class="main">
-                <Topbar title="Lancement v0.1" subtitle="Ce que l'équipe livre avant la démo sur r/golang" />
-
-                @go(
-                    todo, doing, done := services.Count(cards)
-                    <Ribbon todo={todo} doing={doing} done={done} />
-                )
-
-                <div class="toolbar">
-                    <form class="add-form" onSubmit={onAdd}>
-                        <input bind={draft} placeholder="Nouvelle carte : décris la tâche, puis Entrée" />
-                        <div class="levels" role="group" aria-label="Priorité">
-                            <button type="button" class={level == "low" ? "level active" : "level"} onClick={() => setLevel("low")}>Plus tard</button>
-                            <button type="button" class={level == "med" ? "level active" : "level"} onClick={() => setLevel("med")}>Normal</button>
-                            <button type="button" class={level == "high" ? "level active" : "level"} onClick={() => setLevel("high")}>Urgent</button>
+            @go(if modalOpen {
+                <div style={overlayStyle}>
+                    <section style={dialogStyle} role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
+                        <div style={dialogHeadingStyle}>
+                            <div><p style={dialogEyebrowStyle}>MAKE IT HAPPEN</p><h2 style={dialogTitleStyle} id="task-dialog-title">{editingID == 0 ? "Add a task" : "Edit task"}</h2></div>
+                            <button style={closeStyle} type="button" title="Close dialog" aria-label="Close dialog" onClick={onCloseDialog}>×</button>
                         </div>
-                        <button class="btn" type="submit">Ajouter la carte</button>
-                    </form>
-                    <input class="search" bind={search} placeholder="Rechercher une carte" />
+                        <form style={formStyle} onSubmit={onSave}>
+                            <label style={fieldStyle}><span>What needs doing?</span><input style={inputStyle} bind={draftTitle} placeholder="e.g. Plan the weekend picnic" required /></label>
+                            <label style={fieldStyle}><span>A few details <em>optional</em></span><textarea style={inputStyle} bind={draftNotes} placeholder="Add a note or a little context" rows="3"></textarea></label>
+                            <div style={fieldGridStyle}>
+                                <label style={fieldStyle}><span>List</span><select style={inputStyle} bind={draftCategory}><option value="personal">Personal</option><option value="work">Work</option><option value="home">Home</option><option value="health">Health</option></select></label>
+                                <label style={fieldStyle}><span>Priority</span><select style={inputStyle} bind={draftPriority}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+                            </div>
+                            <label style={fieldStyle.Merge(dueFieldStyle)}><span>Due date <em>optional</em></span><input style={inputStyle} type="date" bind={draftDue} /></label>
+                            <div style={dialogActionsStyle}>
+                                <button style={cancelStyle} type="button" onClick={onCloseDialog}>Cancel</button>
+                                <button style={saveStyle} type="submit">{editingID == 0 ? "Add task" : "Save changes"}<span>↗</span></button>
+                            </div>
+                        </form>
+                    </section>
                 </div>
+            })
 
-                <div class="board">
-                    @go(
-                        query := strings.ToLower(strings.TrimSpace(search))
-                        for _, col := range services.Columns {
-                            <section class={"lane lane-" + col.Key}>
-                                <header class="lane-head">
-                                    <h2>{col.Label}</h2>
-                                    <p>{col.Hint}</p>
-                                </header>
-                                <div class="cards">
-                                    @go(
-                                        shown := 0
-                                        for _, c := range cards {
-                                            if c.Status != col.Key {
-                                                continue
-                                            }
-                                            if query != "" && !strings.Contains(strings.ToLower(c.Title), query) {
-                                                continue
-                                            }
-                                            shown++
-                                            <article class={"card prio-edge-" + c.Priority}>
-                                                <p class="card-title">{c.Title}</p>
-                                                <div class="card-foot">
-                                                    <Priority level={c.Priority} />
-                                                    <Avatar name={c.Owner} />
-                                                    <div class="card-actions">
-                                                        <button class={services.Prev(c.Status) == "" ? "icon hidden" : "icon"} title="Reculer" onClick={() => onMove(c.ID, services.Prev(c.Status))}>←</button>
-                                                        <button class={services.Next(c.Status) == "" ? "icon hidden" : "icon"} title="Avancer" onClick={() => onMove(c.ID, services.Next(c.Status))}>→</button>
-                                                        <button class="icon icon-danger" title="Supprimer" onClick={() => onDelete(c.ID)}>✕</button>
-                                                    </div>
-                                                </div>
-                                            </article>
-                                        }
-                                        if shown == 0 {
-                                            <p class="lane-empty">Aucune carte ici. Avance une carte avec →.</p>
-                                        }
-                                    )
-                                </div>
-                            </section>
-                        }
-                    )
+            @go(if deleteID != 0 {
+                <div style={overlayStyle}>
+                    <section style={deleteDialogStyle} role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title">
+                        <div style={deleteSymbolStyle}>×</div>
+                        <h2 style={deleteTitleStyle} id="delete-dialog-title">Delete this task?</h2>
+                        <p style={deleteNoteStyle}>This can’t be undone.</p>
+                        <div style={dialogActionsStyle}>
+                            <button style={cancelStyle} type="button" onClick={onCancelDelete}>Keep task</button>
+                            <button style={deleteButtonStyle} type="button" onClick={onConfirmDelete}>Delete task</button>
+                        </div>
+                    </section>
                 </div>
-            </main>
+            })
         </div>
     )
 }

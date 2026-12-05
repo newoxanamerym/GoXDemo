@@ -4,82 +4,29 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
-// Statuts d'une carte, dans l'ordre du tableau.
-const (
-	Todo  = "todo"
-	Doing = "doing"
-	Done  = "done"
-)
-
-// Column décrit une colonne du tableau.
-type Column struct {
-	Key   string
-	Label string
-	Hint  string
-}
-
-// Columns est l'ordre d'affichage du tableau.
-var Columns = []Column{
-	{Todo, "À faire", "Prêt à démarrer"},
-	{Doing, "En cours", "Quelqu'un y travaille"},
-	{Done, "Livré", "Terminé et vérifié"},
-}
-
-// Card est une tâche du tableau.
-type Card struct {
+type Task struct {
 	ID       int    `json:"id"`
 	Title    string `json:"title"`
-	Owner    string `json:"owner"`
-	Priority string `json:"priority"` // high | med | low
-	Status   string `json:"status"`   // todo | doing | done
+	Notes    string `json:"notes"`
+	Category string `json:"category"`
+	Priority string `json:"priority"`
+	Due      string `json:"due"`
+	Done     bool   `json:"done"`
 }
 
-var owners = []string{"Awa", "Koffi", "Mariam", "Yao"}
-
-// Next renvoie le statut suivant, ou "" si la carte est déjà au bout.
-func Next(status string) string {
-	for i, c := range Columns {
-		if c.Key == status && i+1 < len(Columns) {
-			return Columns[i+1].Key
-		}
-	}
-	return ""
+type storeData struct {
+	NextID int    `json:"nextId"`
+	Tasks  []Task `json:"tasks"`
 }
 
-// Prev renvoie le statut précédent, ou "" si la carte est au début.
-func Prev(status string) string {
-	for i, c := range Columns {
-		if c.Key == status && i > 0 {
-			return Columns[i-1].Key
-		}
-	}
-	return ""
-}
-
-// Count compte les cartes par statut.
-func Count(cards []Card) (todo, doing, done int) {
-	for _, c := range cards {
-		switch c.Status {
-		case Todo:
-			todo++
-		case Doing:
-			doing++
-		case Done:
-			done++
-		}
-	}
-	return
-}
-
-// Store est un dépôt de cartes thread-safe, sauvegardé sur disque (zéro dépendance).
 type Store struct {
-	mu     sync.RWMutex
-	path   string
-	nextID int
-	cards  []Card
+	mu   sync.RWMutex
+	path string
+	data storeData
 }
 
 var (
@@ -87,120 +34,164 @@ var (
 	defaultStore *Store
 )
 
-// DefaultStore renvoie le dépôt unique du processus.
-// Le fichier est GOX_DATA s'il est défini, sinon cards.json dans le dossier courant (résolu en chemin absolu).
 func DefaultStore() *Store {
 	defaultOnce.Do(func() {
-		path := os.Getenv("GOX_DATA")
+		path := os.Getenv("GOX_TODO_DATA")
 		if path == "" {
-			path = "cards.json"
+			path = "todo-tasks.json"
 		}
-		if abs, err := filepath.Abs(path); err == nil {
-			path = abs
+		if absolute, err := filepath.Abs(path); err == nil {
+			path = absolute
 		}
 		defaultStore = NewStore(path)
 	})
 	return defaultStore
 }
 
-// NewStore charge path, ou crée le jeu de démonstration si le fichier n'existe pas.
 func NewStore(path string) *Store {
-	s := &Store{path: path, nextID: 1}
-	if data, err := os.ReadFile(path); err == nil {
-		if json.Unmarshal(data, &s.cards) == nil && len(s.cards) > 0 {
-			for _, c := range s.cards {
-				if c.ID >= s.nextID {
-					s.nextID = c.ID + 1
+	store := &Store{path: path}
+	if content, err := os.ReadFile(path); err == nil {
+		if json.Unmarshal(content, &store.data) == nil && store.data.NextID > 0 {
+			maxID := 0
+			for _, task := range store.data.Tasks {
+				if task.ID > maxID {
+					maxID = task.ID
 				}
 			}
-			return s
+			if store.data.NextID <= maxID {
+				store.data.NextID = maxID + 1
+			}
+			return store
 		}
 	}
-	s.cards = []Card{
-		{1, "Corriger l'espace avalé autour des {expr} dans le texte", "Awa", "high", Doing},
-		{2, "Écrire les 13 fixtures de validation de _mod.gox", "Koffi", "med", Doing},
-		{3, "Implémenter les erreurs E010 à E032 dans Vex", "Awa", "high", Todo},
-		{4, "Pousser les mises à jour entre onglets par WebSocket", "Mariam", "med", Todo},
-		{5, "Expliquer from/use et import dans le README", "Yao", "low", Todo},
-		{6, "Enregistrer la vidéo démo de 60 s pour r/golang", "Mariam", "med", Todo},
-		{7, "Concevoir le compilateur Vex (.gox vers .go)", "Awa", "high", Done},
-		{8, "Brancher le pont @js[T] vers le navigateur", "Koffi", "med", Done},
-	}
-	s.nextID = 9
-	_ = s.saveLocked()
-	return s
+	store.data = demoData()
+	_ = store.saveLocked()
+	return store
 }
 
-// List renvoie une copie des cartes.
-func (s *Store) List() []Card {
+func demoData() storeData {
+	return storeData{
+		NextID: 7,
+		Tasks: []Task{
+			{ID: 1, Title: "Plan the weekend picnic", Notes: "Check the weather and invite everyone", Category: "personal", Priority: "normal", Due: "", Done: false},
+			{ID: 2, Title: "Send the project update", Notes: "Keep it short: wins, blockers, next steps", Category: "work", Priority: "high", Due: "", Done: false},
+			{ID: 3, Title: "Book a dentist appointment", Notes: "Ask for an early morning slot", Category: "health", Priority: "low", Due: "", Done: false},
+			{ID: 4, Title: "Pick up a few groceries", Notes: "Oranges, good bread, oat milk", Category: "home", Priority: "normal", Due: "", Done: false},
+			{ID: 5, Title: "Water the balcony plants", Notes: "The basil is looking dramatic again", Category: "home", Priority: "low", Due: "", Done: true},
+			{ID: 6, Title: "Make a playlist for the train", Notes: "Something upbeat, nothing too loud", Category: "personal", Priority: "low", Due: "", Done: true},
+		},
+	}
+}
+
+func (s *Store) List() []Task {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	cp := make([]Card, len(s.cards))
-	copy(cp, s.cards)
-	return cp
+	return append([]Task(nil), s.data.Tasks...)
 }
 
-// Create ajoute une carte "À faire". La responsable est choisie à tour de rôle.
-func (s *Store) Create(title, priority string) Card {
+func (s *Store) Counts() (total, open, completed int) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	total = len(s.data.Tasks)
+	for _, task := range s.data.Tasks {
+		if task.Done {
+			completed++
+		} else {
+			open++
+		}
+	}
+	return
+}
+
+func (s *Store) Create(title, notes, category, priority, due string) Task {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if priority != "high" && priority != "low" {
-		priority = "med"
-	}
-	c := Card{
-		ID:       s.nextID,
+	task := normalizeTask(Task{
+		ID:       s.data.NextID,
 		Title:    title,
-		Owner:    owners[s.nextID%len(owners)],
+		Notes:    notes,
+		Category: category,
 		Priority: priority,
-		Status:   Todo,
-	}
-	s.nextID++
-	s.cards = append(s.cards, c)
+		Due:      due,
+	})
+	s.data.NextID++
+	s.data.Tasks = append(s.data.Tasks, task)
 	_ = s.saveLocked()
-	return c
+	return task
 }
 
-// Move change le statut d'une carte. Un statut inconnu est ignoré.
-func (s *Store) Move(id int, status string) {
-	if status != Todo && status != Doing && status != Done {
+func (s *Store) Update(id int, title, notes, category, priority, due string) {
+	if strings.TrimSpace(title) == "" {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for i := range s.cards {
-		if s.cards[i].ID == id {
-			s.cards[i].Status = status
+	for i := range s.data.Tasks {
+		if s.data.Tasks[i].ID == id {
+			done := s.data.Tasks[i].Done
+			s.data.Tasks[i] = normalizeTask(Task{
+				ID:       id,
+				Title:    title,
+				Notes:    notes,
+				Category: category,
+				Priority: priority,
+				Due:      due,
+				Done:     done,
+			})
 			_ = s.saveLocked()
 			return
 		}
 	}
 }
 
-// Delete supprime une carte.
+func (s *Store) Toggle(id int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Tasks {
+		if s.data.Tasks[i].ID == id {
+			s.data.Tasks[i].Done = !s.data.Tasks[i].Done
+			_ = s.saveLocked()
+			return
+		}
+	}
+}
+
 func (s *Store) Delete(id int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for i := range s.cards {
-		if s.cards[i].ID == id {
-			s.cards = append(s.cards[:i], s.cards[i+1:]...)
+	for i := range s.data.Tasks {
+		if s.data.Tasks[i].ID == id {
+			s.data.Tasks = append(s.data.Tasks[:i], s.data.Tasks[i+1:]...)
 			_ = s.saveLocked()
 			return
 		}
 	}
 }
 
-// saveLocked écrit le fichier de façon atomique : fichier temporaire puis renommage.
+func normalizeTask(task Task) Task {
+	task.Title = strings.TrimSpace(task.Title)
+	task.Notes = strings.TrimSpace(task.Notes)
+	task.Category = strings.ToLower(strings.TrimSpace(task.Category))
+	if task.Category != "work" && task.Category != "home" && task.Category != "health" {
+		task.Category = "personal"
+	}
+	if task.Priority != "low" && task.Priority != "high" {
+		task.Priority = "normal"
+	}
+	return task
+}
+
 func (s *Store) saveLocked() error {
 	if s.path == "" {
 		return nil
 	}
-	data, err := json.MarshalIndent(s.cards, "", "  ")
+	content, err := json.MarshalIndent(s.data, "", "  ")
 	if err != nil {
 		return err
 	}
-	tmp := s.path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	temporary := s.path + ".tmp"
+	if err := os.WriteFile(temporary, content, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.path)
+	return os.Rename(temporary, s.path)
 }

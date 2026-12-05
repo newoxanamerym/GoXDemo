@@ -5,35 +5,41 @@ import (
 	"testing"
 )
 
-func TestStoreLifecycle(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "cards.json")
-	s := NewStore(p)
-	if n := len(s.List()); n != 8 {
-		t.Fatalf("seed: %d cartes, attendu 8", n)
+func TestTaskCRUDPersists(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	store := NewStore(path)
+	created := store.Create("  Test the new flow  ", "Keep it focused", "work", "high", "2026-12-10")
+	store.Update(created.ID, "Test the Todo flow", "Check create and edit", "personal", "normal", "")
+	store.Toggle(created.ID)
+
+	reloaded := NewStore(path)
+	var found Task
+	for _, task := range reloaded.List() {
+		if task.ID == created.ID {
+			found = task
+			break
+		}
 	}
-	c := s.Create("test", "bogus")
-	if c.Priority != "med" || c.Status != Todo || c.ID != 9 {
-		t.Fatalf("create: %+v", c)
+	if found.Title != "Test the Todo flow" || found.Category != "personal" || !found.Done {
+		t.Fatalf("reloaded task = %#v, want updated and completed task", found)
 	}
-	s.Move(c.ID, Doing)
-	s.Move(c.ID, "nimporte-quoi") // ignoré
-	if got := s.List()[8].Status; got != Doing {
-		t.Fatalf("move: %s", got)
+
+	reloaded.Delete(created.ID)
+	for _, task := range reloaded.List() {
+		if task.ID == created.ID {
+			t.Fatal("deleted task is still present")
+		}
 	}
-	// rechargement depuis le disque
-	s2 := NewStore(p)
-	if len(s2.List()) != 9 || s2.nextID != 10 {
-		t.Fatalf("reload: %d cartes, nextID %d", len(s2.List()), s2.nextID)
+}
+
+func TestCountsAndInvalidTaskValues(t *testing.T) {
+	store := NewStore("")
+	created := store.Create("A test task", "", "unknown", "urgent", "")
+	if created.Category != "personal" || created.Priority != "normal" {
+		t.Fatalf("created task defaults = %#v", created)
 	}
-	s2.Delete(c.ID)
-	if len(s2.List()) != 8 {
-		t.Fatal("delete")
-	}
-	todo, doing, done := Count(s2.List())
-	if todo != 4 || doing != 2 || done != 2 {
-		t.Fatalf("count: %d %d %d", todo, doing, done)
-	}
-	if Next(Todo) != Doing || Next(Done) != "" || Prev(Todo) != "" || Prev(Done) != Doing {
-		t.Fatal("next/prev")
+	total, open, completed := store.Counts()
+	if total != open+completed || total != len(store.List()) {
+		t.Fatalf("counts = (%d, %d, %d), inconsistent with task list", total, open, completed)
 	}
 }

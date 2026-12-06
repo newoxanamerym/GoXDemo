@@ -1,4 +1,3 @@
+bin/
+*.exe
 .gox/
-dist/
-incident-room.json
-todo-tasks.json

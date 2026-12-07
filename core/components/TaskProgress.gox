@@ -1,29 +1,20 @@
 mod ui
 
-import "gox/styles"
+import "goxflow/core/styles"
 
 export component TaskProgress(total int, open int, completed int, width string) {
     percent := 0
     if total > 0 {
         percent = completed * 100 / total
     }
-    cardStyle := styles.Style{Padding: "22px 24px 17px", Border: "1px solid rgba(255,255,255,.75)", Radius: "22px", Bg: "rgba(255,255,255,.5)", Shadow: "0 12px 40px rgba(60,70,150,.13), inset 0 1px 0 rgba(255,255,255,.9)", Margin: "0 0 40px", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)", "animation": "dm-rise .8s .45s cubic-bezier(.2,.8,.2,1) backwards"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)", Shadow: "0 12px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)"}}
-    topStyle := styles.Style{Display: "flex", AlignItems: "center", JustifyContent: "space-between", Gap: "12px", FontSize: "12px"}
-    numberStyle := styles.Style{FontFamily: "Georgia, serif", FontSize: "26px", FontWeight: "500", LineHeight: "1"}
-    mutedStyle := styles.Style{Color: "#5b6785"}
-    percentStyle := styles.Style{Color: "#4a63d8", FontSize: "10px", FontWeight: "750", Dark: &styles.Style{Color: "#c3ceff"}}
-    trackStyle := styles.Style{Height: "8px", Margin: "14px 0 9px", Radius: "99px", Bg: "rgba(120,130,190,.18)", Shadow: "inset 0 1px 2px rgba(40,50,120,.15)", Extra: map[string]string{"overflow": "hidden"}, Dark: &styles.Style{Bg: "rgba(255,255,255,.1)"}}
-    fillStyle := styles.Style{Display: "block", Width: width, Height: "100%", Radius: "99px", Bg: "#5b7cff", Shadow: "0 0 14px rgba(106,92,246,.55)", Transition: "width .8s cubic-bezier(.2,.8,.2,1)", Extra: map[string]string{"background-image": "linear-gradient(90deg, #5b7cff, #8a5cf6, #ff9a8b, #8a5cf6, #5b7cff)", "background-size": "300% 100%", "animation": "dm-shimmer 6s linear infinite"}}
-    footStyle := styles.Style{Display: "flex", AlignItems: "center", JustifyContent: "space-between", Gap: "12px", Color: "#5b6785", FontSize: "10px"}
-
     return (
-        <section style={cardStyle} aria-label="Task progress">
-            <div style={topStyle}>
-                <div><strong style={numberStyle}>{open}</strong><span style={mutedStyle}> still to do</span></div>
-                <span style={percentStyle}>{percent}% complete</span>
+        <section style={styles.ProgressCard} aria-label="Task progress">
+            <div style={styles.ProgressTop}>
+                <div><strong style={styles.ProgressNumber}>{open}</strong><span style={styles.ProgressMuted}> still to do</span></div>
+                <span style={styles.ProgressPercent}>{percent}% complete</span>
             </div>
-            <div style={trackStyle}><span style={fillStyle}></span></div>
-            <div style={footStyle}><span>{total} tasks in your list</span><span>{completed} completed</span></div>
+            <div style={styles.ProgressTrack}><span style={styles.ProgressFill(width)}></span></div>
+            <div style={styles.ProgressFoot}><span>{total} tasks in your list</span><span>{completed} completed</span></div>
         </section>
     )
 }

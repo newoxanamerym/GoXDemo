@@ -2,48 +2,22 @@ mod ui
 
 import (
     "strings"
-    "gox/styles"
     "goxflow/core/services"
+    "goxflow/core/styles"
 )
 
 export component TaskDetails(task services.Task) {
-    bodyStyle := styles.Style{Flex: "1", MinWidth: "0"}
-    titleStyle := styles.Style{Margin: "0", FontSize: "12px", FontWeight: "650", LineHeight: "1.5"}
-    noteStyle := styles.Style{Margin: "3px 0 9px", Color: "#5b6785", FontSize: "10px", LineHeight: "1.45"}
-    metaStyle := styles.Row("6px")
-    tagStyle := styles.Style{Display: "inline-flex", AlignItems: "center", MinHeight: "20px", Padding: "2px 9px", Radius: "99px", FontSize: "9px", LineHeight: "1.2"}
-    priorityBase := styles.Style{Display: "inline-flex", AlignItems: "center", MinHeight: "20px", Padding: "2px 9px", Radius: "99px", Bg: "rgba(120,130,190,.14)", Color: "#5b6785", FontSize: "9px", LineHeight: "1.2", Extra: map[string]string{"text-transform": "capitalize"}}
-    dueStyle := styles.Style{Color: "#5b6785", FontSize: "9px", Padding: "2px 0"}
-
     categoryLabel := strings.ToUpper(task.Category[:1]) + task.Category[1:]
     priorityLabel := strings.ToUpper(task.Priority[:1]) + task.Priority[1:]
-    categoryStyle := tagStyle
-    switch task.Category {
-    case "work":
-        categoryStyle = tagStyle.Merge(styles.Style{Bg: "#eaf0fc", Color: "#5272bd", Dark: &styles.Style{Bg: "#2d374e", Color: "#a8bdff"}})
-    case "home":
-        categoryStyle = tagStyle.Merge(styles.Style{Bg: "#fff0ec", Color: "#e97660", Dark: &styles.Style{Bg: "#482e29", Color: "#ff907d"}})
-    case "health":
-        categoryStyle = tagStyle.Merge(styles.Style{Bg: "#e6f4ee", Color: "#4d987a", Dark: &styles.Style{Bg: "#294338", Color: "#9bd8bb"}})
-    default:
-        categoryStyle = tagStyle.Merge(styles.Style{Bg: "#fbf1d8", Color: "#b48635", Dark: &styles.Style{Bg: "#443a25", Color: "#e9c779"}})
-    }
-    priorityStyle := priorityBase
-    if task.Priority == "high" {
-        priorityStyle = priorityBase.Merge(styles.Style{Bg: "#fff0ec", Color: "#e97660", Dark: &styles.Style{Bg: "#482e29", Color: "#ff907d"}})
-    }
-    if task.Done {
-        titleStyle = titleStyle.Merge(styles.Style{Color: "#8a94b0", Extra: map[string]string{"text-decoration": "line-through"}})
-    }
 
     return (
-        <div style={bodyStyle}>
-            <h3 style={titleStyle}>{task.Title}</h3>
-            @go(if task.Notes != "" { <p style={noteStyle}>{task.Notes}</p> })
-            <div style={metaStyle}>
-                <span style={categoryStyle}>{categoryLabel}</span>
-                <span style={priorityStyle}>{priorityLabel}</span>
-                @go(if task.Due != "" { <span style={dueStyle}>Due {task.Due}</span> })
+        <div style={styles.TaskBody}>
+            <h3 style={styles.TaskTitle(task.Done)}>{task.Title}</h3>
+            @go(if task.Notes != "" { <p style={styles.TaskNote}>{task.Notes}</p> })
+            <div style={styles.TaskMeta}>
+                <span style={styles.TaskCategoryTag(task.Category)}>{categoryLabel}</span>
+                <span style={styles.TaskPriorityTag(task.Priority)}>{priorityLabel}</span>
+                @go(if task.Due != "" { <span style={styles.TaskDue}>Due {task.Due}</span> })
             </div>
         </div>
     )

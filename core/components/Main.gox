@@ -1,74 +1,38 @@
 mod ui
 
 import (
-    "strconv"
     "strings"
-    "gox/styles"
     "goxflow/core/services"
+    "goxflow/core/styles"
 )
 
 export component Main(onOpenNew func(), onOpenEdit func(int), onAskDelete func(int), onToggle func(int), tasks []services.Task, totalTasks int, openTasks int, completedTasks int, progressWidth string) {
     state filter = "all"
     state search = ""
 
-    mainStyle := styles.Style{Width: "calc(100% - 48px)",
-     MaxWidth: "840px", Margin: "0 auto", Padding: "62px 0 24px", 
-     Sm: &styles.Style{Padding: "70px 0 28px"}}
-    heroRowStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "flex-start", JustifyContent: "space-between", Gap: "20px", Padding: "0 12px 30px", Sm: &styles.Style{FlexDirection: "row", AlignItems: "flex-end"}}
-    addStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "9px", Height: "44px", Padding: "0 16px", Border: "1px solid rgba(255,255,255,.4)", Radius: "14px", Bg: "#5b7cff", Color: "#ffffff", Cursor: "pointer", FontSize: "12px", FontWeight: "650", Shadow: "0 8px 22px rgba(91,124,255,.4), inset 0 1px 0 rgba(255,255,255,.35)", Transition: "transform .2s, box-shadow .2s", Extra: map[string]string{"background-image": "linear-gradient(135deg, #5b7cff, #8a5cf6)", "animation": "dm-rise .8s .35s cubic-bezier(.2,.8,.2,1) backwards"}, Hover: &styles.Style{Shadow: "0 12px 30px rgba(106,92,246,.55), inset 0 1px 0 rgba(255,255,255,.4)", Extra: map[string]string{"transform": "translateY(-3px) scale(1.03)"}}, Active: &styles.Style{Extra: map[string]string{"transform": "scale(.97)"}}}
-    plusStyle := styles.Style{FontSize: "20px", FontWeight: "400", LineHeight: "1"}
-    listSectionStyle := styles.Style{Padding: "0 12px"}
-    listHeadingStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "10px", Margin: "0 0 17px"}
-    eyebrowStyle := styles.Style{Color: "#5b7cff", FontSize: "9px", FontWeight: "800", Extra: map[string]string{"letter-spacing": "1.1px"}}
-    titleStyle := styles.Style{Margin: "1px 0 0", FontFamily: "Iowan Old Style, Palatino Linotype, Georgia, serif", FontSize: "27px", FontWeight: "500", LineHeight: "1.2"}
-    countStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", MinWidth: "22px", Height: "22px", Margin: "10px 0 0", Padding: "0 6px", Radius: "50%", Bg: "rgba(91,124,255,.16)", Color: "#4a63d8", FontSize: "10px", FontWeight: "700", Dark: &styles.Style{Bg: "rgba(138,160,255,.2)", Color: "#c3ceff"}}
-    controlsStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "stretch", Gap: "12px", Margin: "0 0 12px", Sm: &styles.Style{FlexDirection: "row", AlignItems: "center", JustifyContent: "space-between"}}
-    filtersStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "3px", Padding: "4px", Border: "1px solid rgba(255,255,255,.75)", Radius: "14px", Bg: "rgba(255,255,255,.45)", Width: "fit-content", Shadow: "0 4px 18px rgba(60,70,150,.08), inset 0 1px 0 rgba(255,255,255,.8)", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)", Shadow: "none"}}
-    filterStyle := func(active bool) styles.Style {
-        base := styles.Style{Display: "flex", AlignItems: "center", Gap: "6px", MinHeight: "30px", Padding: "0 10px", Border: "0", Radius: "10px", Bg: "transparent", Color: "#5b6785", Cursor: "pointer", FontSize: "10px", Transition: "background .25s, color .25s, box-shadow .25s", Hover: &styles.Style{Color: "#4a63d8", Bg: "rgba(255,255,255,.5)"}}
-        if active {
-            return base.Merge(styles.Style{Bg: "rgba(255,255,255,.9)", Color: "#4a63d8", FontWeight: "700", Shadow: "0 3px 10px rgba(91,124,255,.2)", Dark: &styles.Style{Bg: "rgba(138,160,255,.25)", Color: "#d3dbff", Shadow: "none"}})
-        }
-        return base
-    }
-    searchBoxStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "8px", Width: "100%", Height: "36px", Padding: "0 12px", Border: "1px solid rgba(255,255,255,.75)", Radius: "14px", Bg: "rgba(255,255,255,.45)", Color: "#5b6785", Shadow: "inset 0 1px 0 rgba(255,255,255,.8)", Transition: "width .3s ease, background .2s, box-shadow .2s", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)"}, Sm: &styles.Style{Width: "208px"}, Hover: &styles.Style{Bg: "rgba(255,255,255,.7)"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)"}}
-    searchGlyphStyle := styles.Style{FontSize: "20px", LineHeight: "1", Color: "#5b6785"}
-    searchInputStyle := styles.Style{Width: "100%", MinWidth: "0", Border: "0", Bg: "transparent", Color: "#1f2a44", FontSize: "10px", Extra: map[string]string{"outline": "none"}, Dark: &styles.Style{Color: "#eef1ff"}}
-    taskListStyle := styles.Col("10px")
-    taskCardStyle := styles.Style{Display: "flex", AlignItems: "flex-start", Gap: "13px", Padding: "16px 16px", Border: "1px solid rgba(255,255,255,.75)", Radius: "18px", Bg: "rgba(255,255,255,.5)", Shadow: "0 6px 24px rgba(60,70,150,.09), inset 0 1px 0 rgba(255,255,255,.85)", Transition: "transform .3s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .3s, background .25s", Hover: &styles.Style{Bg: "rgba(255,255,255,.72)", Border: "1px solid rgba(255,255,255,.95)", Shadow: "0 14px 36px rgba(70,80,170,.18), inset 0 1px 0 rgba(255,255,255,.95)", Extra: map[string]string{"transform": "translateY(-3px)"}}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)", Shadow: "0 6px 24px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07)"}}
-    checkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "20px", Height: "20px", Margin: "1px 0 0", Padding: "0", Border: "1.5px solid #a9b4d6", Radius: "50%", Bg: "rgba(255,255,255,.5)", Color: "#ffffff", Cursor: "pointer", FontSize: "12px", Transition: "transform .2s, border-color .2s, background .2s", Hover: &styles.Style{Border: "1.5px solid #5b7cff", Extra: map[string]string{"transform": "scale(1.15)"}}}
-    checkedStyle := checkStyle.Merge(styles.Style{Border: "1.5px solid #4d987a", Bg: "#4d987a", Shadow: "0 4px 12px rgba(77,152,122,.4)", Extra: map[string]string{"animation": "dm-check .4s cubic-bezier(.2,.9,.3,1.4)"}})
-    taskActionsStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "2px", Margin: "-4px -5px 0 0"}
-    iconStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "30px", Height: "30px", Border: "0", Radius: "10px", Bg: "transparent", Color: "#5b6785", Cursor: "pointer", FontSize: "15px", Transition: "background .2s, color .2s, transform .2s", Hover: &styles.Style{Bg: "rgba(91,124,255,.16)", Color: "#4a63d8", Extra: map[string]string{"transform": "scale(1.12)"}}}
-    deleteIconStyle := iconStyle.Merge(styles.Style{Hover: &styles.Style{Bg: "rgba(255,120,96,.18)", Color: "#e97660", Extra: map[string]string{"transform": "scale(1.12)"}}})
-    emptyStyle := styles.Style{Display: "flex", FlexDirection: "column", AlignItems: "center", Padding: "42px 20px", Border: "1px dashed rgba(120,130,190,.45)", Radius: "18px", Bg: "rgba(255,255,255,.35)", TextAlign: "center", Extra: map[string]string{"backdrop-filter": "blur(18px) saturate(160%)", "-webkit-backdrop-filter": "blur(18px) saturate(160%)", "animation": "dm-rise .5s ease both"}, Dark: &styles.Style{Border: "1px dashed rgba(255,255,255,.2)", Bg: "rgba(255,255,255,.05)"}}
-    emptyMarkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "36px", Height: "36px", Radius: "50%", Bg: "#ffe49a", Color: "#8f6421", FontSize: "20px", Extra: map[string]string{"animation": "dm-spin 9s linear infinite"}}
-    emptyTitleStyle := styles.Style{Margin: "13px 0 3px", FontFamily: "Georgia, serif", FontSize: "20px", FontWeight: "500"}
-    emptyNoteStyle := styles.Style{Margin: "0", Color: "#5b6785", FontSize: "11px"}
-
     return (
-       <main style={mainStyle}>
-                <section style={heroRowStyle}>
+       <main style={styles.Main}>
+                <section style={styles.HeroRow}>
                     <Hero />
-                    <button style={addStyle} type="button" onClick={onOpenNew}><span style={plusStyle}>+</span><span>New task</span></button>
+                    <button style={styles.AddButton} type="button" onClick={onOpenNew}><span style={styles.AddPlus}>+</span><span>New task</span></button>
                 </section>
                 <TaskProgress total={totalTasks} open={openTasks} completed={completedTasks} width={progressWidth} />
 
-                <section style={listSectionStyle}>
-                    <div style={listHeadingStyle}>
-                        <div><p style={eyebrowStyle}>YOUR LIST</p><h2 style={titleStyle}>Tasks</h2></div>
-                        <span style={countStyle}>{totalTasks}</span>
+                <section style={styles.ListSection}>
+                    <div style={styles.ListHeading}>
+                        <div><p style={styles.ListEyebrow}>YOUR LIST</p><h2 style={styles.ListTitle}>Tasks</h2></div>
+                        <span style={styles.ListCount}>{totalTasks}</span>
                     </div>
-                    <div style={controlsStyle}>
-                        <div style={filtersStyle} role="group" aria-label="Filter tasks">
-                            <button style={filterStyle(filter == "all")} type="button" onClick={() => filter = "all"}>All <span>{totalTasks}</span></button>
-                            <button style={filterStyle(filter == "active")} type="button" onClick={() => filter = "active"}>To do <span>{openTasks}</span></button>
-                            <button style={filterStyle(filter == "completed")} type="button" onClick={() => filter = "completed"}>Done <span>{completedTasks}</span></button>
+                    <div style={styles.ListControls}>
+                        <div style={styles.Filters} role="group" aria-label="Filter tasks">
+                            <button style={styles.FilterButton(filter == "all")} type="button" onClick={() => filter = "all"}>All <span>{totalTasks}</span></button>
+                            <button style={styles.FilterButton(filter == "active")} type="button" onClick={() => filter = "active"}>To do <span>{openTasks}</span></button>
+                            <button style={styles.FilterButton(filter == "completed")} type="button" onClick={() => filter = "completed"}>Done <span>{completedTasks}</span></button>
                         </div>
-                        <label style={searchBoxStyle}><span style={searchGlyphStyle}>⌕</span><input style={searchInputStyle} bind={search} placeholder="Find a task" aria-label="Search tasks" /></label>
+                        <label style={styles.SearchBox}><span style={styles.SearchGlyph}>⌕</span><input style={styles.SearchInput} bind={search} placeholder="Find a task" aria-label="Search tasks" /></label>
                     </div>
 
-                    <div style={taskListStyle}>
+                    <div style={styles.TaskList}>
                         @go(
                             query := strings.ToLower(strings.TrimSpace(search))
                             shown := 0
@@ -83,21 +47,20 @@ export component Main(onOpenNew func(), onOpenEdit func(int), onAskDelete func(i
                                     continue
                                 }
                                 shown++
-                                cardStyle := taskCardStyle.Merge(styles.Style{Extra: map[string]string{"animation": "dm-rise .55s " + strconv.Itoa(shown*55) + "ms cubic-bezier(.2,.8,.2,1) backwards"}})
-                                <article style={cardStyle}>
-                                    <button style={task.Done ? checkedStyle : checkStyle} type="button" title={task.Done ? "Mark as not done" : "Mark as done"} aria-label={task.Done ? "Mark as not done" : "Mark as done"} onClick={() => onToggle(task.ID)}>{task.Done ? "✓" : ""}</button>
+                                <article style={styles.TaskCardFor(shown)}>
+                                    <button style={task.Done ? styles.TaskChecked : styles.TaskCheck} type="button" title={task.Done ? "Mark as not done" : "Mark as done"} aria-label={task.Done ? "Mark as not done" : "Mark as done"} onClick={() => onToggle(task.ID)}>{task.Done ? "✓" : ""}</button>
                                     <TaskDetails task={task} />
-                                    <div style={taskActionsStyle}>
-                                        <button style={iconStyle} type="button" title="Edit task" aria-label="Edit task" onClick={() => onOpenEdit(task.ID)}>✎</button>
-                                        <button style={deleteIconStyle} type="button" title="Delete task" aria-label="Delete task" onClick={() => onAskDelete(task.ID)}>×</button>
+                                    <div style={styles.TaskActions}>
+                                        <button style={styles.IconButton} type="button" title="Edit task" aria-label="Edit task" onClick={() => onOpenEdit(task.ID)}>✎</button>
+                                        <button style={styles.DeleteIconButton} type="button" title="Delete task" aria-label="Delete task" onClick={() => onAskDelete(task.ID)}>×</button>
                                     </div>
                                 </article>
                             }
                             if shown == 0 {
-                                <div style={emptyStyle}>
-                                    <span style={emptyMarkStyle}>✳</span>
-                                    <h3 style={emptyTitleStyle}>Nothing on this page.</h3>
-                                    <p style={emptyNoteStyle}>Try another filter, or add a task to get started.</p>
+                                <div style={styles.EmptyState}>
+                                    <span style={styles.EmptyMark}>✳</span>
+                                    <h3 style={styles.EmptyTitle}>Nothing on this page.</h3>
+                                    <p style={styles.EmptyNote}>Try another filter, or add a task to get started.</p>
                                 </div>
                             }
                         )

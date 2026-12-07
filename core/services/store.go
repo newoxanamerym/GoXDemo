@@ -1,144 +1,81 @@
 package services
 
-import (
-	"encoding/json"
-	"os"
-	"path/filepath"
-	"strings"
-	"sync"
-)
+import "sync"
 
+// Task is the entity managed by the CRUD application.
 type Task struct {
-	ID       int    `json:"id"`
-	Title    string `json:"title"`
-	Notes    string `json:"notes"`
-	Category string `json:"category"`
-	Priority string `json:"priority"`
-	Due      string `json:"due"`
-	Done     bool   `json:"done"`
+	ID       int
+	Title    string
+	Notes    string
+	Category string
+	Priority string
+	Due      string
+	Done     bool
 }
 
-type storeData struct {
-	NextID int    `json:"nextId"`
-	Tasks  []Task `json:"tasks"`
-}
-
+// Store is a concurrency-safe in-memory repository.
 type Store struct {
-	mu   sync.RWMutex
-	path string
-	data storeData
+	mu    sync.Mutex
+	tasks []Task
+	next  int
 }
 
-var (
-	defaultOnce  sync.Once
-	defaultStore *Store
-)
+var defaultStore = newStore()
 
-func DefaultStore() *Store {
-	defaultOnce.Do(func() {
-		path := os.Getenv("GOX_TODO_DATA")
-		if path == "" {
-			path = "todo-tasks.json"
-		}
-		if absolute, err := filepath.Abs(path); err == nil {
-			path = absolute
-		}
-		defaultStore = NewStore(path)
-	})
-	return defaultStore
+// DefaultStore returns the application's shared store.
+func DefaultStore() *Store { return defaultStore }
+
+func newStore() *Store {
+	s := &Store{next: 1}
+	s.Create("Prepare Monday's presentation", "Slides and demo", "work", "high", "")
+	s.Create("Buy whole-bean coffee", "", "home", "normal", "")
+	s.Create("Go for a 30-minute run", "Park near home", "health", "low", "")
+	return s
 }
 
-func NewStore(path string) *Store {
-	store := &Store{path: path}
-	if content, err := os.ReadFile(path); err == nil {
-		if json.Unmarshal(content, &store.data) == nil && store.data.NextID > 0 {
-			maxID := 0
-			for _, task := range store.data.Tasks {
-				if task.ID > maxID {
-					maxID = task.ID
-				}
-			}
-			if store.data.NextID <= maxID {
-				store.data.NextID = maxID + 1
-			}
-			return store
-		}
-	}
-	store.data = demoData()
-	_ = store.saveLocked()
-	return store
-}
-
-func demoData() storeData {
-	return storeData{
-		NextID: 7,
-		Tasks: []Task{
-			{ID: 1, Title: "Plan the weekend picnic", Notes: "Check the weather and invite everyone", Category: "personal", Priority: "normal", Due: "", Done: false},
-			{ID: 2, Title: "Send the project update", Notes: "Keep it short: wins, blockers, next steps", Category: "work", Priority: "high", Due: "", Done: false},
-			{ID: 3, Title: "Book a dentist appointment", Notes: "Ask for an early morning slot", Category: "health", Priority: "low", Due: "", Done: false},
-			{ID: 4, Title: "Pick up a few groceries", Notes: "Oranges, good bread, oat milk", Category: "home", Priority: "normal", Due: "", Done: false},
-			{ID: 5, Title: "Water the balcony plants", Notes: "The basil is looking dramatic again", Category: "home", Priority: "low", Due: "", Done: true},
-			{ID: 6, Title: "Make a playlist for the train", Notes: "Something upbeat, nothing too loud", Category: "personal", Priority: "low", Due: "", Done: true},
-		},
-	}
-}
-
+// List returns a copy of the tasks, newest first.
 func (s *Store) List() []Task {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return append([]Task(nil), s.data.Tasks...)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Task, 0, len(s.tasks))
+	for i := len(s.tasks) - 1; i >= 0; i-- {
+		out = append(out, s.tasks[i])
+	}
+	return out
 }
 
-func (s *Store) Counts() (total, open, completed int) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	total = len(s.data.Tasks)
-	for _, task := range s.data.Tasks {
-		if task.Done {
-			completed++
-		} else {
-			open++
+// Counts returns total, open, and completed tasks.
+func (s *Store) Counts() (int, int, int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	done := 0
+	for _, t := range s.tasks {
+		if t.Done {
+			done++
 		}
 	}
-	return
+	return len(s.tasks), len(s.tasks) - done, done
 }
 
 func (s *Store) Create(title, notes, category, priority, due string) Task {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	task := normalizeTask(Task{
-		ID:       s.data.NextID,
-		Title:    title,
-		Notes:    notes,
-		Category: category,
-		Priority: priority,
-		Due:      due,
-	})
-	s.data.NextID++
-	s.data.Tasks = append(s.data.Tasks, task)
-	_ = s.saveLocked()
-	return task
+	t := Task{ID: s.next, Title: title, Notes: notes, Category: category, Priority: priority, Due: due}
+	s.next++
+	s.tasks = append(s.tasks, t)
+	return t
 }
 
 func (s *Store) Update(id int, title, notes, category, priority, due string) {
-	if strings.TrimSpace(title) == "" {
-		return
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for i := range s.data.Tasks {
-		if s.data.Tasks[i].ID == id {
-			done := s.data.Tasks[i].Done
-			s.data.Tasks[i] = normalizeTask(Task{
-				ID:       id,
-				Title:    title,
-				Notes:    notes,
-				Category: category,
-				Priority: priority,
-				Due:      due,
-				Done:     done,
-			})
-			_ = s.saveLocked()
+	for i := range s.tasks {
+		if s.tasks[i].ID == id {
+			s.tasks[i].Title = title
+			s.tasks[i].Notes = notes
+			s.tasks[i].Category = category
+			s.tasks[i].Priority = priority
+			s.tasks[i].Due = due
 			return
 		}
 	}
@@ -147,10 +84,9 @@ func (s *Store) Update(id int, title, notes, category, priority, due string) {
 func (s *Store) Toggle(id int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for i := range s.data.Tasks {
-		if s.data.Tasks[i].ID == id {
-			s.data.Tasks[i].Done = !s.data.Tasks[i].Done
-			_ = s.saveLocked()
+	for i := range s.tasks {
+		if s.tasks[i].ID == id {
+			s.tasks[i].Done = !s.tasks[i].Done
 			return
 		}
 	}
@@ -159,39 +95,10 @@ func (s *Store) Toggle(id int) {
 func (s *Store) Delete(id int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for i := range s.data.Tasks {
-		if s.data.Tasks[i].ID == id {
-			s.data.Tasks = append(s.data.Tasks[:i], s.data.Tasks[i+1:]...)
-			_ = s.saveLocked()
+	for i := range s.tasks {
+		if s.tasks[i].ID == id {
+			s.tasks = append(s.tasks[:i], s.tasks[i+1:]...)
 			return
 		}
 	}
-}
-
-func normalizeTask(task Task) Task {
-	task.Title = strings.TrimSpace(task.Title)
-	task.Notes = strings.TrimSpace(task.Notes)
-	task.Category = strings.ToLower(strings.TrimSpace(task.Category))
-	if task.Category != "work" && task.Category != "home" && task.Category != "health" {
-		task.Category = "personal"
-	}
-	if task.Priority != "low" && task.Priority != "high" {
-		task.Priority = "normal"
-	}
-	return task
-}
-
-func (s *Store) saveLocked() error {
-	if s.path == "" {
-		return nil
-	}
-	content, err := json.MarshalIndent(s.data, "", "  ")
-	if err != nil {
-		return err
-	}
-	temporary := s.path + ".tmp"
-	if err := os.WriteFile(temporary, content, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(temporary, s.path)
 }

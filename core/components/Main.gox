@@ -1,0 +1,72 @@
+mod ui
+
+import (
+    "strings"
+    "goxflow/core/services"
+    "goxflow/core/styles"
+)
+
+export component Main(onOpenNew func(), onOpenEdit func(int), onAskDelete func(int), onToggle func(int), tasks []services.Task, totalTasks int, openTasks int, completedTasks int, progressWidth string) {
+    state filter = "all"
+    state search = ""
+
+    return (
+       <main style={styles.Main}>
+                <section style={styles.HeroRow}>
+                    <Hero />
+                    <button style={styles.AddButton} type="button" onClick={onOpenNew}><span style={styles.AddPlus}>+</span><span>New task</span></button>
+                </section>
+                <TaskProgress total={totalTasks} open={openTasks} completed={completedTasks} width={progressWidth} />
+
+                <section style={styles.ListSection}>
+                    <div style={styles.ListHeading}>
+                        <div><p style={styles.ListEyebrow}>YOUR LIST</p><h2 style={styles.ListTitle}>Tasks</h2></div>
+                        <span style={styles.ListCount}>{totalTasks}</span>
+                    </div>
+                    <div style={styles.ListControls}>
+                        <div style={styles.Filters} role="group" aria-label="Filter tasks">
+                            <button style={styles.FilterButton(filter == "all")} type="button" onClick={() => filter = "all"}>All <span>{totalTasks}</span></button>
+                            <button style={styles.FilterButton(filter == "active")} type="button" onClick={() => filter = "active"}>To do <span>{openTasks}</span></button>
+                            <button style={styles.FilterButton(filter == "completed")} type="button" onClick={() => filter = "completed"}>Done <span>{completedTasks}</span></button>
+                        </div>
+                        <label style={styles.SearchBox}><span style={styles.SearchGlyph}>⌕</span><input style={styles.SearchInput} bind={search} placeholder="Find a task" aria-label="Search tasks" /></label>
+                    </div>
+
+                    <div style={styles.TaskList}>
+                        @go(
+                            query := strings.ToLower(strings.TrimSpace(search))
+                            shown := 0
+                            for _, task := range tasks {
+                                if filter == "active" && task.Done {
+                                    continue
+                                }
+                                if filter == "completed" && !task.Done {
+                                    continue
+                                }
+                                if query != "" && !strings.Contains(strings.ToLower(task.Title + " " + task.Notes), query) {
+                                    continue
+                                }
+                                shown++
+                                <article style={styles.TaskCardFor(shown)}>
+                                    <button style={task.Done ? styles.TaskChecked : styles.TaskCheck} type="button" title={task.Done ? "Mark as not done" : "Mark as done"} aria-label={task.Done ? "Mark as not done" : "Mark as done"} onClick={() => onToggle(task.ID)}>{task.Done ? "✓" : ""}</button>
+                                    <TaskDetails task={task} />
+                                    <div style={styles.TaskActions}>
+                                        <button style={styles.IconButton} type="button" title="Edit task" aria-label="Edit task" onClick={() => onOpenEdit(task.ID)}>✎</button>
+                                        <button style={styles.DeleteIconButton} type="button" title="Delete task" aria-label="Delete task" onClick={() => onAskDelete(task.ID)}>×</button>
+                                    </div>
+                                </article>
+                            }
+                            if shown == 0 {
+                                <div style={styles.EmptyState}>
+                                    <span style={styles.EmptyMark}>✳</span>
+                                    <h3 style={styles.EmptyTitle}>Nothing on this page.</h3>
+                                    <p style={styles.EmptyNote}>Try another filter, or add a task to get started.</p>
+                                </div>
+                            }
+                        )
+                    </div>
+                </section>
+                <PageFooter />
+            </main>
+    )
+}

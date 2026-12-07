@@ -1,40 +1,33 @@
 mod ui
 
-import "gox/styles"
+import "goxflow/core/styles"
 
-export component TopBar() {
-    headerStyle := styles.Style{Display: "flex", AlignItems: "center", JustifyContent: "space-between", Width: "calc(100% - 48px)", MaxWidth: "960px", Height: "60px", Margin: "14px auto 0", Padding: "0 14px 0 16px", Border: "1px solid rgba(255,255,255,.7)", Radius: "16px", Bg: "rgba(255,255,255,.5)", Shadow: "0 8px 30px rgba(60,70,150,.12)", Extra: map[string]string{"backdrop-filter": "blur(20px)", "-webkit-backdrop-filter": "blur(20px)", "animation": "dm-rise .6s cubic-bezier(.2,.8,.2,1) both", "box-sizing": "border-box"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)"}}
-    brandStyle := styles.Style{Display: "flex", AlignItems: "center", Gap: "9px", Color: "#1f2a44", FontSize: "16px", FontWeight: "750", Dark: &styles.Style{Color: "#eef1ff"}}
-    markStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "30px", Height: "30px", Radius: "10px", Color: "#ffffff", FontWeight: "700", Extra: map[string]string{"background-image": "linear-gradient(135deg, #5b7cff, #8a5cf6)"}}
-    themeStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "36px", Height: "36px", Border: "1px solid rgba(255,255,255,.75)", Radius: "50%", Bg: "rgba(255,255,255,.6)", Color: "#1f2a44", Cursor: "pointer", Transition: "transform .4s, background .2s", Hover: &styles.Style{Extra: map[string]string{"transform": "rotate(180deg)"}}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.16)", Bg: "rgba(255,255,255,.08)", Color: "#eef1ff"}}
-
+export component BrandHeader() {
     return (
-        <header style={headerStyle}>
-            <span style={brandStyle}><span style={markStyle}>T</span>TaskFlow</span>
-            <button style={themeStyle} type="button" title="Change theme" aria-label="Change theme" onClick={@js(document.body.classList.toggle("dark"))}>◐</button>
+        <header style={styles.BrandHeader}>
+            <a href="#top" aria-label="Daymark home" style={styles.BrandWordmark}><span style={styles.BrandMark}>d</span><span>daymark</span></a>
+            <div style={styles.BrandTools}>
+                <span style={styles.BrandSaved}><span style={styles.BrandDot}></span>Saved on this device</span>
+                <button style={styles.ThemeToggle} type="button" title="Toggle color theme" aria-label="Toggle color theme" onClick={@js(document.body.classList.toggle("dark"))}>◐</button>
+            </div>
         </header>
     )
 }
 
-export component Intro() {
-    wrapStyle := styles.Style{Width: "calc(100% - 48px)", MaxWidth: "960px", Margin: "0 auto", Padding: "36px 0 8px", Extra: map[string]string{"box-sizing": "border-box"}}
-    eyebrowStyle := styles.Style{Margin: "0", Color: "#5b7cff", FontSize: "11px", FontWeight: "800", Extra: map[string]string{"letter-spacing": "1.1px", "animation": "dm-rise .7s .1s cubic-bezier(.2,.8,.2,1) backwards"}}
-    titleStyle := styles.Style{Margin: "10px 0 8px", FontFamily: "Georgia, serif", FontSize: "40px", FontWeight: "500", LineHeight: "1.05", Extra: map[string]string{"animation": "dm-rise .8s .18s cubic-bezier(.2,.8,.2,1) backwards"}, Sm: &styles.Style{FontSize: "52px"}}
-    noteStyle := styles.Style{Margin: "0", Color: "#5b6785", FontSize: "14px", Extra: map[string]string{"animation": "dm-rise .8s .3s cubic-bezier(.2,.8,.2,1) backwards"}}
-
+export component Hero() {
     return (
-        <section style={wrapStyle}>
-            <p style={eyebrowStyle}>YOUR TASKS</p>
-            <h1 style={titleStyle}>One thing at a time.</h1>
-            <p style={noteStyle}>Create, edit, complete, delete.</p>
+        <section style={styles.Hero}>
+            <div>
+                <p style={styles.HeroEyebrow}><span style={styles.HeroSpark}>✳</span> YOUR PERSONAL TASK LIST</p>
+                <h1 style={styles.HeroTitle}>Make space<br />for what matters.</h1>
+                <p style={styles.HeroNote}>A little progress adds up. Start with one thing.</p>
+            </div>
         </section>
     )
 }
 
 export component PageFooter() {
-    footerStyle := styles.Style{Width: "calc(100% - 48px)", MaxWidth: "960px", Margin: "36px auto 0", Padding: "15px 0 0", Color: "#5b6785", FontSize: "11px", Extra: map[string]string{"border-top": "1px solid rgba(120,130,180,.22)", "box-sizing": "border-box"}}
-
     return (
-        <footer style={footerStyle}>TaskFlow · GoX CRUD example</footer>
+        <footer style={styles.PageFooter}><span style={styles.PageFooterNote}>One thing at a time.</span><span style={styles.PageFooterLabel}>DAYMARK · YOUR SPACE TO GET IT DONE</span></footer>
     )
 }

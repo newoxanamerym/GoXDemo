@@ -1,30 +1,27 @@
 mod app
 
-from "ui" use { TopBar, Intro, PageFooter }
+from "ui" use { BrandHeader, Main }
 
 import (
     "strconv"
     "strings"
-    "gox/styles"
-    "taskflow/core/services"
+    "goxflow/core/services"
+    "goxflow/core/styles"
 )
 
-export component App() { 
+export component App() {
     store := services.DefaultStore()
 
-    // ---- state (list + counters) ----
     state tasks = store.List()
     total, openCount, completedCount := store.Counts()
     state totalTasks = total
     state openTasks = openCount
     state completedTasks = completedCount
     progress := 0
-    if total > 0 { 
+    if total > 0 {
         progress = completedCount * 100 / total
     }
     state progressWidth = strconv.Itoa(progress) + "%"
-
-    // ---- state (form + dialogs) ----
     state modalOpen = false
     state editingID = 0
     state draftTitle = ""
@@ -34,58 +31,6 @@ export component App() {
     state draftDue = ""
     state deleteID = 0
 
-    categoryLabel := map[string]string{"personal": "Personal", "work": "Work", "home": "Home", "health": "Health"}
-    priorityLabel := map[string]string{"low": "Low", "normal": "Normal", "high": "High"}
-
-    // ---- styles ----
-    pageStyle := styles.Style{
-        MinHeight: "100vh", Width: "calc(100% + 16px)", Margin: "-8px", Padding: "0 0 28px",
-        Bg: "#eef1ff", Color: "#1f2a44", FontFamily: "Avenir Next, Segoe UI, sans-serif",
-        Extra: map[string]string{"background-image": "linear-gradient(135deg, #e6ecff 0%, #f1e8ff 45%, #ffe8e2 100%)", "background-attachment": "fixed", "overflow-x": "hidden", "box-sizing": "border-box"},
-        Dark: &styles.Style{Bg: "#0c1224", Color: "#eef1ff", Extra: map[string]string{"background-image": "linear-gradient(135deg, #0b1126 0%, #1a1238 50%, #2a1530 100%)"}},
-    }
-    shellStyle := styles.Style{Width: "calc(100% - 48px)", MaxWidth: "960px", Margin: "0 auto", Extra: map[string]string{"box-sizing": "border-box"}}
-    glass := styles.Style{Border: "1px solid rgba(255,255,255,.7)", Radius: "18px", Bg: "rgba(255,255,255,.55)", Shadow: "0 10px 34px rgba(60,70,150,.12)", Extra: map[string]string{"backdrop-filter": "blur(18px)", "-webkit-backdrop-filter": "blur(18px)", "box-sizing": "border-box"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.12)", Bg: "rgba(255,255,255,.06)"}}
-
-    statsGridStyle := styles.AutoGrid("160px", "12px").Merge(styles.Style{Margin: "18px 0"})
-    statStyle := glass.Merge(styles.Style{Padding: "16px 18px"})
-    statValueStyle := styles.Style{Margin: "0", FontFamily: "Georgia, serif", FontSize: "32px", LineHeight: "1"}
-    statLabelStyle := styles.Style{Margin: "6px 0 0", Color: "#5b6785", FontSize: "11px", FontWeight: "700"}
-    barTrackStyle := styles.Style{Height: "8px", Radius: "99px", Bg: "rgba(120,130,180,.2)", Margin: "10px 0 0", Extra: map[string]string{"overflow": "hidden"}}
-    derived barFillStyle = styles.Style{Height: "100%", Width: progressWidth, Radius: "99px", Transition: "width .5s ease", Extra: map[string]string{"background-image": "linear-gradient(90deg, #5b7cff, #8a5cf6)"}}
-
-    toolbarStyle := styles.Style{Display: "flex", AlignItems: "center", JustifyContent: "space-between", Margin: "0 0 12px"}
-    sectionTitleStyle := styles.Style{Margin: "0", FontFamily: "Georgia, serif", FontSize: "24px", FontWeight: "500"}
-    addButtonStyle := styles.Style{Display: "inline-flex", AlignItems: "center", Gap: "8px", MinHeight: "40px", Padding: "0 16px", Border: "0", Radius: "12px", Color: "#ffffff", Cursor: "pointer", FontSize: "13px", FontWeight: "700", Shadow: "0 6px 18px rgba(91,124,255,.35)", Transition: "transform .2s, box-shadow .2s", Extra: map[string]string{"background-image": "linear-gradient(135deg, #5b7cff, #8a5cf6)"}, Hover: &styles.Style{Extra: map[string]string{"transform": "translateY(-2px)"}}}
-
-    listStyle := styles.Col("10px")
-    rowStyle := glass.Merge(styles.Style{Display: "grid", GridCols: "auto 1fr auto", AlignItems: "center", Gap: "14px", Padding: "14px 16px"})
-    checkStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "28px", Height: "28px", Border: "2px solid #5b7cff", Radius: "50%", Bg: "transparent", Color: "#5b7cff", Cursor: "pointer", FontSize: "14px", FontWeight: "800", Transition: "background .2s, transform .2s", Hover: &styles.Style{Bg: "rgba(91,124,255,.15)"}}
-    taskTitleStyle := styles.Style{Margin: "0", FontSize: "15px", FontWeight: "650"}
-    taskNotesStyle := styles.Style{Margin: "3px 0 0", Color: "#5b6785", FontSize: "12px"}
-    metaStyle := styles.Style{Display: "flex", FlexWrap: "wrap", Gap: "6px", Margin: "8px 0 0"}
-    tagStyle := styles.Style{Padding: "3px 9px", Radius: "99px", Bg: "rgba(91,124,255,.12)", Color: "#4a63d6", FontSize: "10px", FontWeight: "700", Dark: &styles.Style{Color: "#b9c6ff"}}
-    rowActionsStyle := styles.Style{Display: "flex", Gap: "6px"}
-    iconButtonStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "34px", Height: "34px", Border: "1px solid rgba(255,255,255,.75)", Radius: "10px", Bg: "rgba(255,255,255,.6)", Color: "#1f2a44", Cursor: "pointer", Transition: "transform .18s, background .2s", Hover: &styles.Style{Bg: "rgba(255,255,255,.95)", Extra: map[string]string{"transform": "translateY(-1px)"}}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.14)", Bg: "rgba(255,255,255,.07)", Color: "#eef1ff"}}
-    emptyStyle := glass.Merge(styles.Style{Padding: "32px", TextAlign: "center", Color: "#5b6785"})
-
-    overlayStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Padding: "24px", Bg: "rgba(24,28,60,.30)", Extra: map[string]string{"position": "fixed", "z-index": "20", "inset": "0", "overflow-y": "auto", "backdrop-filter": "blur(10px)", "-webkit-backdrop-filter": "blur(10px)", "animation": "dm-fade .25s ease both"}}
-    dialogStyle := styles.Style{Width: "min(100%, 490px)", Padding: "25px", Border: "1px solid rgba(255,255,255,.7)", Radius: "20px", Bg: "rgba(255,255,255,.75)", Shadow: "0 30px 80px rgba(40,50,120,.28)", Extra: map[string]string{"backdrop-filter": "blur(28px)", "-webkit-backdrop-filter": "blur(28px)", "animation": "dm-pop .35s cubic-bezier(.2,.9,.3,1.2) both", "box-sizing": "border-box"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.14)", Bg: "rgba(24,30,60,.85)"}}
-    dialogHeadingStyle := styles.Style{Display: "flex", AlignItems: "flex-start", JustifyContent: "space-between", Margin: "0 0 20px"}
-    dialogTitleStyle := styles.Style{Margin: "0", FontFamily: "Georgia, serif", FontSize: "26px", FontWeight: "500"}
-    closeStyle := styles.Style{Display: "grid", AlignItems: "center", JustifyContent: "center", Width: "31px", Height: "31px", Border: "1px solid rgba(255,255,255,.7)", Radius: "50%", Bg: "rgba(255,255,255,.55)", Color: "#5b6785", Cursor: "pointer", FontSize: "18px"}
-    formStyle := styles.Col("15px")
-    fieldStyle := styles.Col("6px").Merge(styles.Style{FontSize: "12px", FontWeight: "700"})
-    inputStyle := styles.Style{Width: "100%", MinWidth: "0", Padding: "10px 11px", Border: "1px solid rgba(120,130,180,.35)", Radius: "10px", Bg: "rgba(255,255,255,.6)", Color: "#1f2a44", FontSize: "13px", Extra: map[string]string{"box-sizing": "border-box"}, Focus: &styles.Style{Border: "1px solid #6a82ff", Shadow: "0 0 0 4px rgba(106,130,255,.18)"}, Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.14)", Bg: "rgba(255,255,255,.06)", Color: "#eef1ff"}}
-    fieldGridStyle := styles.AutoGrid("180px", "12px")
-    dialogActionsStyle := styles.Style{Display: "flex", AlignItems: "center", JustifyContent: "flex-end", Gap: "8px", Padding: "16px 0 0", Extra: map[string]string{"border-top": "1px solid rgba(120,130,180,.2)"}}
-    dialogButtonStyle := styles.Style{Display: "inline-flex", AlignItems: "center", Gap: "8px", MinHeight: "38px", Padding: "0 14px", Border: "1px solid rgba(255,255,255,.75)", Radius: "11px", Bg: "rgba(255,255,255,.6)", Cursor: "pointer", FontSize: "12px", FontWeight: "700", Dark: &styles.Style{Border: "1px solid rgba(255,255,255,.14)", Bg: "rgba(255,255,255,.07)", Color: "#eef1ff"}}
-    saveStyle := dialogButtonStyle.Merge(styles.Style{Bg: "#5b7cff", Color: "#ffffff", Shadow: "0 6px 18px rgba(91,124,255,.35)"})
-    deleteDialogStyle := dialogStyle.Merge(styles.Style{Width: "min(100%, 370px)", TextAlign: "center"})
-    deleteButtonStyle := dialogButtonStyle.Merge(styles.Style{Bg: "#ee7a63", Color: "#ffffff", Shadow: "0 6px 18px rgba(238,122,99,.35)"})
-    deleteNoteStyle := styles.Style{Margin: "7px 0 20px", Color: "#79878b", FontSize: "13px"}
-
-    // ---- actions ----
     refreshTasks := func() {
         tasks = store.List()
         totalNow, openNow, completedNow := store.Counts()
@@ -162,76 +107,31 @@ export component App() {
     }
 
     return (
-        <div style={pageStyle}>
-            <TopBar />
-            <Intro />
-            <div style={shellStyle}>
-                <div style={statsGridStyle}>
-                    <div style={statStyle}><p style={statValueStyle}>{totalTasks}</p><p style={statLabelStyle}>Total</p></div>
-                    <div style={statStyle}><p style={statValueStyle}>{openTasks}</p><p style={statLabelStyle}>To do</p></div>
-                    <div style={statStyle}><p style={statValueStyle}>{completedTasks}</p><p style={statLabelStyle}>Completed</p><div style={barTrackStyle}><div style={barFillStyle}></div></div></div>
-                </div>
-
-                <div style={toolbarStyle}>
-                    <h2 style={sectionTitleStyle}>My tasks</h2>
-                    <button style={addButtonStyle} type="button" onClick={onOpenNew}>+ New task</button>
-                </div>
-
-                @go(if totalTasks == 0 {
-                    <div style={emptyStyle}>No tasks yet. Add the first one!</div>
-                })
-
-                <div style={listStyle}>
-                    @go(
-                        for _, task := range tasks {
-                            rowS := rowStyle
-                            titleS := taskTitleStyle
-                            checkS := checkStyle
-                            if task.Done {
-                                rowS = rowStyle.Merge(styles.Style{Extra: map[string]string{"opacity": ".6"}})
-                                titleS = taskTitleStyle.Merge(styles.Style{Extra: map[string]string{"text-decoration": "line-through"}})
-                                checkS = checkStyle.Merge(styles.Style{Bg: "#5b7cff", Color: "#ffffff"})
-                            }
-                            <article style={rowS}>
-                                <button style={checkS} type="button" title="Complete / reopen" aria-label="Complete or reopen task" onClick={() => onToggle(task.ID)}>{task.Done ? "✓" : ""}</button>
-                                <div>
-                                    <h3 style={titleS}>{task.Title}</h3>
-                                    <p style={taskNotesStyle}>{task.Notes}</p>
-                                    <div style={metaStyle}>
-                                        <span style={tagStyle}>{categoryLabel[task.Category]}</span>
-                                        <span style={tagStyle}>Priority: {priorityLabel[task.Priority]}</span>
-                                        <span style={tagStyle}>{task.Due != "" ? "Due " + task.Due : "No due date"}</span>
-                                    </div>
-                                </div>
-                                <div style={rowActionsStyle}>
-                                    <button style={iconButtonStyle} type="button" title="Edit" aria-label="Edit task" onClick={() => onOpenEdit(task.ID)}>✎</button>
-                                    <button style={iconButtonStyle} type="button" title="Delete" aria-label="Delete task" onClick={() => onAskDelete(task.ID)}>🗑</button>
-                                </div>
-                            </article>
-                        }
-                    )
-                </div>
-            </div>
-            <PageFooter />
+        <div style={styles.Page}>
+            <div style={styles.OrbA} aria-hidden="true"></div>
+            <div style={styles.OrbB} aria-hidden="true"></div>
+            <div style={styles.OrbC} aria-hidden="true"></div>
+            <BrandHeader />
+            <Main onOpenNew={onOpenNew} onOpenEdit={onOpenEdit} onAskDelete={onAskDelete} onToggle={onToggle} tasks={tasks} totalTasks={totalTasks} openTasks={openTasks} completedTasks={completedTasks} progressWidth={progressWidth} />
 
             @go(if modalOpen {
-                <div style={overlayStyle}>
-                    <section style={dialogStyle} role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
-                        <div style={dialogHeadingStyle}>
-                            <h2 style={dialogTitleStyle} id="task-dialog-title">{editingID == 0 ? "Add a task" : "Edit task"}</h2>
-                            <button style={closeStyle} type="button" title="Close" aria-label="Close" onClick={onCloseDialog}>×</button>
+                <div style={styles.Overlay}>
+                    <section style={styles.Dialog} role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
+                        <div style={styles.DialogHeading}>
+                            <div><p style={styles.DialogEyebrow}>MAKE IT HAPPEN</p><h2 style={styles.DialogTitle} id="task-dialog-title">{editingID == 0 ? "Add a task" : "Edit task"}</h2></div>
+                            <button style={styles.Close} type="button" title="Close dialog" aria-label="Close dialog" onClick={onCloseDialog}>×</button>
                         </div>
-                        <form style={formStyle} onSubmit={onSave}>
-                            <label style={fieldStyle}><span>What needs to be done?</span><input style={inputStyle} bind={draftTitle} placeholder="e.g. Prepare the picnic" required /></label>
-                            <label style={fieldStyle}><span>Details (optional)</span><textarea style={inputStyle} bind={draftNotes} placeholder="A note or context" rows="3"></textarea></label>
-                            <div style={fieldGridStyle}>
-                                <label style={fieldStyle}><span>List</span><select style={inputStyle} bind={draftCategory}><option value="personal">Personal</option><option value="work">Work</option><option value="home">Home</option><option value="health">Health</option></select></label>
-                                <label style={fieldStyle}><span>Priority</span><select style={inputStyle} bind={draftPriority}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
+                        <form style={styles.Form} onSubmit={onSave}>
+                            <label style={styles.Field}><span>What needs doing?</span><input style={styles.Input} bind={draftTitle} placeholder="e.g. Plan the weekend picnic" required /></label>
+                            <label style={styles.Field}><span>A few details <em>optional</em></span><textarea style={styles.Input} bind={draftNotes} placeholder="Add a note or a little context" rows="3"></textarea></label>
+                            <div style={styles.FieldGrid}>
+                                <label style={styles.Field}><span>List</span><select style={styles.Input} bind={draftCategory}><option value="personal">Personal</option><option value="work">Work</option><option value="home">Home</option><option value="health">Health</option></select></label>
+                                <label style={styles.Field}><span>Priority</span><select style={styles.Input} bind={draftPriority}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
                             </div>
-                            <label style={fieldStyle}><span>Due date (optional)</span><input style={inputStyle} type="date" bind={draftDue} /></label>
-                            <div style={dialogActionsStyle}>
-                                <button style={dialogButtonStyle} type="button" onClick={onCloseDialog}>Cancel</button>
-                                <button style={saveStyle} type="submit">{editingID == 0 ? "Add" : "Save"}</button>
+                            <label style={styles.Field.Merge(styles.DueField)}><span>Due date <em>optional</em></span><input style={styles.Input} type="date" bind={draftDue} /></label>
+                            <div style={styles.DialogActions}>
+                                <button style={styles.Cancel} type="button" onClick={onCloseDialog}>Cancel</button>
+                                <button style={styles.Save} type="submit">{editingID == 0 ? "Add task" : "Save changes"}<span>↗</span></button>
                             </div>
                         </form>
                     </section>
@@ -239,13 +139,14 @@ export component App() {
             })
 
             @go(if deleteID != 0 {
-                <div style={overlayStyle}>
-                    <section style={deleteDialogStyle} role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title">
-                        <h2 style={dialogTitleStyle} id="delete-dialog-title">Delete this task?</h2>
-                        <p style={deleteNoteStyle}>This action cannot be undone.</p>
-                        <div style={dialogActionsStyle}>
-                            <button style={dialogButtonStyle} type="button" onClick={onCancelDelete}>Keep</button>
-                            <button style={deleteButtonStyle} type="button" onClick={onConfirmDelete}>Delete</button>
+                <div style={styles.Overlay}>
+                    <section style={styles.DeleteDialog} role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title">
+                        <div style={styles.DeleteSymbol}>×</div>
+                        <h2 style={styles.DeleteTitle} id="delete-dialog-title">Delete this task?</h2>
+                        <p style={styles.DeleteNote}>This can’t be undone.</p>
+                        <div style={styles.DialogActions}>
+                            <button style={styles.Cancel} type="button" onClick={onCancelDelete}>Keep task</button>
+                            <button style={styles.DeleteButton} type="button" onClick={onConfirmDelete}>Delete task</button>
                         </div>
                     </section>
                 </div>
@@ -253,11 +154,3 @@ export component App() {
         </div>
     )
 }
-
-
-@style(
-    @keyframes dm-rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
-    @keyframes dm-fade { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes dm-pop { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-)

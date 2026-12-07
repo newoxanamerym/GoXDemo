@@ -1,0 +1,24 @@
+mod ui
+
+import (
+    "strings"
+    "goxflow/core/services"
+    "goxflow/core/styles"
+)
+
+export component TaskDetails(task services.Task) {
+    categoryLabel := strings.ToUpper(task.Category[:1]) + task.Category[1:]
+    priorityLabel := strings.ToUpper(task.Priority[:1]) + task.Priority[1:]
+
+    return (
+        <div style={styles.TaskBody}>
+            <h3 style={styles.TaskTitle(task.Done)}>{task.Title}</h3>
+            @go(if task.Notes != "" { <p style={styles.TaskNote}>{task.Notes}</p> })
+            <div style={styles.TaskMeta}>
+                <span style={styles.TaskCategoryTag(task.Category)}>{categoryLabel}</span>
+                <span style={styles.TaskPriorityTag(task.Priority)}>{priorityLabel}</span>
+                @go(if task.Due != "" { <span style={styles.TaskDue}>Due {task.Due}</span> })
+            </div>
+        </div>
+    )
+}

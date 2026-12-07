@@ -1,3 +1,3 @@
-module taskflow
+module goxflow
 
 go 1.22

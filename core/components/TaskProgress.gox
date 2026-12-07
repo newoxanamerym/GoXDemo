@@ -1,0 +1,20 @@
+mod ui
+
+import "goxflow/core/styles"
+
+export component TaskProgress(total int, open int, completed int, width string) {
+    percent := 0
+    if total > 0 {
+        percent = completed * 100 / total
+    }
+    return (
+        <section style={styles.ProgressCard} aria-label="Task progress">
+            <div style={styles.ProgressTop}>
+                <div><strong style={styles.ProgressNumber}>{open}</strong><span style={styles.ProgressMuted}> still to do</span></div>
+                <span style={styles.ProgressPercent}>{percent}% complete</span>
+            </div>
+            <div style={styles.ProgressTrack}><span style={styles.ProgressFill(width)}></span></div>
+            <div style={styles.ProgressFoot}><span>{total} tasks in your list</span><span>{completed} completed</span></div>
+        </section>
+    )
+}

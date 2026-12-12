@@ -2,7 +2,7 @@
 
 > **Modern component DX powered by native Go — 1 single binary, zero Node.js, zero REST boilerplate.**
 
-Built with **[GoVex](https://github.com/newoxanamerym/GoVex)** (`.gox` — *Go XML / Go Markup eXtension*): write backend Go logic, reactive UI state, HTML views, typed responsive styles (`govex/styles`), and explicit browser JS (`@js[T](...)`) inside single-file `.gox` components compiled directly to native Go by **Vex**.
+Built with **[GoVex](https://github.com/newoxanamerym/GoVex)** (`.gox` — *Go XML / Go Markup eXtension*): write backend Go logic, reactive UI state, HTML views, typed responsive styles (`goxflow/core/styles`), and explicit browser JS (`@js[T](...)`) inside single-file `.gox` components compiled directly to native Go by **Vex**.
 
 ---
 
@@ -67,7 +67,7 @@ Pass `--port 4000` if port `3000` is already in use (`govex dev --port 4000`). O
 3. Search task titles and notes, or delete a task with confirmation.
 4. Reload the page to confirm tasks persist in `todo-tasks.json` (or set `GOX_TODO_DATA` to choose another file).
 5. Toggle the color theme; it updates `body.dark` directly in the browser with zero server round-trip.
-6. Resize your browser window to inspect the **Responsive by Design** CSS rules compiled purely from Go (`govex/styles`) with zero JavaScript overhead.
+6. Resize your browser window to inspect the **Responsive by Design** CSS rules compiled purely from Go (`goxflow/core/styles`) with zero JavaScript overhead.
 
 ### Build a Single Production Binary
 
@@ -107,7 +107,12 @@ To get Go/HTML/CSS/JS syntax highlighting inside `.gox` files, `gopls` autocompl
 - **`@js(...)` / `@js[T](...)`** — Explicit escape hatch to browser APIs with mandatory `$var` Go-to-JS injection (preventing accidental server data leaks).
 - **`@style(...)` / `from "css" use "..."`** — Scoped CSS blocks inside `.gox` files or external `.css` stylesheets resolved via `_mod.gox` aliases.
 
-### Responsive by Design (`govex/styles`) — Zero JS Overhead
+### Responsive by Design — Zero JS Overhead
+
+The demo's `.gox` components import `goxflow/core/styles`, the local
+package in [`core/styles`](core/styles/). That package defines the demo's
+styles using the GoVex SDK at `github.com/newoxanamerym/GoVex/pkg/styles`.
+The example below uses the SDK package as `styles`.
 
 GoVex compiles typed Go `styles.Style` breakpoints, interactive states, and container queries straight into deduplicated native CSS rules (`<style id="gox-dynamic-styles">`):
 
